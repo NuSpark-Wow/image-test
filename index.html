@@ -355,18 +355,6 @@
     <p>Look up real photos and diagrams of anything in the tool above. Tap any picture to see it bigger.</p>
   </div>
   <div class="in">
-    <div class="made">
-      <div class="sh"><h3>🎨 Made for This Page</h3><small>AI illustration</small></div>
-      <div class="intro">Get a custom picture made from what this page is about. Pick a style, then tap the button.</div>
-      <div class="styles" id="styles">
-        <button type="button" data-s="real" class="on">Realistic picture</button>
-        <button type="button" data-s="diagram">Labeled diagram</button>
-      </div>
-      <button class="btn" id="mkgo">Create a Picture for This Page</button>
-      <div class="madebox" id="madebox"></div>
-    </div>
-
-    <div class="divider">🔎 Or find real photos</div>
     <label for="q">What do you want to see?</label>
     <div class="ex">Example: Wright Flyer, 1957 Lionel train set, Apollo 11 command module, Hope Diamond</div>
     <input id="q" type="text" maxlength="80" autocomplete="off" style="width:100%;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px">
@@ -417,7 +405,7 @@
     </div>
 
 
-    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. <b>Create a Picture for This Page</b> makes an AI illustration from this page's own words; diagram labels are made by AI, so give them a quick check. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
   </div>
 </div>
 
@@ -491,7 +479,7 @@
     const step = n => { if (!list.length) return close(); i = (i + n + list.length) % list.length; paint(); };
     function paint(){
       const g = list[i]; if (!g) return close();
-      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="made"?"Made for This Page":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
+      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
         <div class="big"><img src="${g.full.startsWith("data:")?g.full:esc(g.full)}" alt="${esc(g.title)}" referrerpolicy="no-referrer"></div>
         <div class="cap"><b>${esc(g.title)||"Untitled"}</b><br><small>From ${esc(g.source)}${g.credit?" · By "+esc(g.credit):""}${g.license?" · "+esc(g.license):""}</small></div>
         <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button>${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a>`:""}</div></div>`;
@@ -502,82 +490,6 @@
     document.addEventListener("keydown", k);
     paint();
   }
-
-  // ---------- Made for This Page ----------
-  let page = null, topic = "", pstyle = "real", made = null, making = false;
-  try { parent.postMessage({lwNeedPage: true}, "*"); } catch (e) {}
-  $("styles").querySelectorAll("button").forEach(b => b.onclick = () => {
-    pstyle = b.dataset.s; $("styles").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-  });
-  function madeMsg(m){ $("madebox").innerHTML = '<div class="wait">'+m+'</div>'; height(); }
-  function makePicture(fresh){
-    if (making) return;
-    if (!page) return madeMsg("A picture for this page isn't available here yet. Try the real photos below.");
-    making = true; $("mkgo").disabled = true;
-    madeMsg('<span class="hg">⏳</span> Reading this page and creating your picture… this takes about 20 to 40 seconds.<div class="factbox" id="factbox" style="display:none"><div class="fl">💡 Did you know?</div><div class="ft" id="facttext"></div><div class="fn" id="factnum"></div></div>');
-    startFacts();
-    fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({title: page.title, url: page.url, text: page.text, topic, style: pstyle, fresh: !!fresh})})
-      .then(r => r.json()).then(d => {
-        making = false; $("mkgo").disabled = false; stopFacts();
-        if (d.error === "slow_down") return madeMsg("You've made a lot of pictures this hour. Please try again a little later.");
-        if (d.error === "not_set_up") return madeMsg("Pictures for this page aren't switched on yet.");
-        if (d.error === "declined") return madeMsg("There isn't a good picture to make for this page. Try the real photos below.");
-        if (!d.src) return madeMsg("The picture couldn't be made this time. Please try again.");
-        made = {thumb: d.src, full: d.src, title: d.caption || "Made for this page", source: "AI illustration", credit: "", license: "", link: "", prompt: d.prompt, q: page.title};
-        showMade();
-        if (!d.saved && d.key) shrinkAndSave(d.src, d.key);
-      }).catch(() => { making = false; $("mkgo").disabled = false; stopFacts(); madeMsg("The picture couldn't be made this time. Please try again."); });
-  }
-  // rotate "Did you know?" facts about this page while the picture is being made
-  let facts = null, factTimer = null, factI = 0;
-  function showFact(){
-    const box = $("factbox"); if (!box || !facts || !facts.length) return;
-    box.style.display = "block"; box.style.opacity = 0;
-    setTimeout(() => {
-      if (!$("facttext")) return;
-      $("facttext").innerHTML = facts[factI % facts.length];
-      $("factnum").textContent = "Fact " + ((factI % facts.length) + 1) + " of " + facts.length;
-      box.style.opacity = 1; factI++; height();
-    }, 250);
-  }
-  function startFacts(){
-    stopFacts(); factI = 0;
-    const go = () => { showFact(); factTimer = setInterval(showFact, 7000); };
-    if (facts) return go();
-    fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({mode:"facts", title: page.title, url: page.url, text: page.text, topic})})
-      .then(r => r.json()).then(d => { if (d.facts && d.facts.length) { facts = d.facts; if (making) go(); } }).catch(() => {});
-  }
-  function stopFacts(){ if (factTimer) clearInterval(factTimer); factTimer = null; }
-  function showMade(){
-    const g = made;
-    $("madebox").innerHTML = `<div class="madeimg" id="mimg"><img src="${g.full}" alt="${esc(g.title)}"><span class="badge">🎨 AI illustration</span></div>
-      <div class="madecap">${esc(g.title)}</div>
-      <div class="madebtns"><button id="mbig">🔍 See it bigger</button><button id="mprm">📝 See the prompt</button><button id="mnew">🔄 Make a new one</button></div>
-      <div class="promptbox" id="mbox"><b>The prompt the AI used:</b><br><span id="mtxt">${esc(g.prompt||"")}</span><div style="margin-top:8px"><button class="btn clr" id="mcopy">Copy prompt</button></div></div>
-      <div class="note">Made by AI from this page's words, so it's an illustration, not a real photo.${pstyle==="diagram"?" Labels are written by AI; give them a quick check.":""}</div>`;
-    $("mimg").onclick = () => view([g], 0, "made");
-    $("mbig").onclick = () => view([g], 0, "made");
-    $("mprm").onclick = () => $("mbox").classList.toggle("on");
-    $("mcopy").onclick = () => { try { navigator.clipboard.writeText(g.prompt || ""); $("mcopy").textContent = "Copied!"; } catch (e) {} };
-    $("mnew").onclick = () => makePicture(true);
-    height();
-  }
-  // shrink a new picture to a small JPEG so it can be saved for the next visitor
-  function shrinkAndSave(src, key){
-    const im = new Image();
-    im.onload = () => {
-      try {
-        const w = Math.min(1280, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
-        const c = document.createElement("canvas"); c.width = w; c.height = h;
-        c.getContext("2d").drawImage(im, 0, 0, w, h);
-        let q = 0.82, out = c.toDataURL("image/jpeg", q);
-        while (out.length > 900000 && q > 0.4) { q -= 0.12; out = c.toDataURL("image/jpeg", q); }
-        fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({mode:"save", key, src: out})}).catch(() => {});
-      } catch (e) {}
-    };
-    im.src = src;
-  }
-  $("mkgo").onclick = () => makePicture(false);
 
   function google(){
     const q = parts().what ? parts().full : lastQ;
@@ -595,11 +507,7 @@
   window.addEventListener("message", e => {
     if (!/^https:\/\/([a-z0-9-]+\.)*(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/.test(e.origin)) return;
     const d = e.data;
-    if (d && d.lwPageCopy && typeof d.lwPageCopy === "object") {
-      const pc = d.lwPageCopy;
-      page = { title: String(pc.title || "").slice(0, 200), url: String(pc.url || "").slice(0, 300), text: String(pc.text || "").slice(0, 4000) };
-    }
-    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) { topic = d.lwPhotoTopic.slice(0,80); facts = null; search(topic); }
+    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) search(d.lwPhotoTopic.slice(0,80));
   });
 
   function height(){ try { parent.postMessage({lwPhotosHeight: document.documentElement.scrollHeight + 10}, "*"); } catch(e){} }

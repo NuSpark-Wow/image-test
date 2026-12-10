@@ -279,7 +279,7 @@
   .row input{flex:1 1 240px;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px}
   .btn{font-size:15px;font-weight:700;padding:11px 16px;border-radius:10px;border:0;cursor:pointer}
   #go{background:var(--gold);color:var(--navy)}
-  #gg{background:var(--navy);color:#fff}
+  #gg,#gv{background:var(--navy);color:#fff}
   .made{background:linear-gradient(180deg,#fff8e8,#fff);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:16px}
   .made .sh h3{font-size:17px}
   .made .intro{font-size:14px;color:var(--ink);margin:4px 0 10px;line-height:1.45}
@@ -408,7 +408,8 @@
     <div class="will" id="will">Searching for: <b>type or paste what you want to see</b></div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="go">Show Photos</button>
-      <button class="btn" id="gg">See More on Google ↗</button>
+      <button class="btn" id="gg">See More Photos on Google ↗</button>
+      <button class="btn" id="gv">See Videos on Google ↗</button>
     </div>
     <div class="honest">Real photos and diagrams from around the web. Results vary, so try different words or a different kind of picture.</div>
 
@@ -418,7 +419,7 @@
     </div>
 
 
-    <div class="help"><b>How it works:</b> type what you want to see, or paste a description from the page, and tap <b>Show Photos</b>. A pasted description is turned into a short search, shown on the yellow line; tap <b>✏️ Edit</b> to change the words. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+    <div class="help"><b>How it works:</b> type what you want to see, or paste a description from the page, and tap <b>Show Photos</b>. A pasted description is turned into a short search, shown on the yellow line; tap <b>✏️ Edit</b> to change the words. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More Photos on Google</b> and <b>See Videos on Google</b> open Google in a small window, so this page stays open.</div>
   </div>
 </div>
 
@@ -493,7 +494,7 @@
         if (d.blocked) return note(r, "That search names a character owned by a company, so no photos are shown here.");
         if (d.error === "slow_down") return note(r, "Lots of searches this hour. Please try again a little later.");
         if (d.error === "not_allowed") return note(r, "This only works on Learn...Wow! pages.");
-        if (!d.found) return note(r, "No photos came back. Try different words, or See More on Google.");
+        if (!d.found) return note(r, "No photos came back. Try different words, or See More Photos on Google.");
         $("st-"+r.id).textContent = r.note;
         draw(r.id);
       }).catch(() => { if (me === run) note(r, "Couldn't load photos. Please try again."); });
@@ -531,10 +532,10 @@
     paint();
   }
 
-  async function google(){
+  async function google(videos){
     const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
     const feat = "popup=yes,resizable=yes,scrollbars=yes,width="+w+",height="+h+",left="+left+",top=80";
-    const go = q => "https://www.google.com/search?udm=2&safe=active&q=" + encodeURIComponent(q);
+    const go = q => "https://www.google.com/search?udm=" + (videos ? 7 : 2) + "&safe=active&q=" + encodeURIComponent(q); // udm=2 Images, udm=7 Videos
     if (pasteNew()) {
       // the window opens right away (browsers only allow pop-ups straight from a tap), then goes to Google once the description is read
       const win = window.open("about:blank", "_blank", feat);
@@ -551,7 +552,8 @@
 
 
   $("go").onclick = () => search();
-  $("gg").onclick = google;
+  $("gg").onclick = () => google(false);
+  $("gv").onclick = () => google(true);
   ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") search(); }));
 
   // Later: a tool on the same page can send its topic here, e.g. {lwPhotoTopic:"1957 Lionel train set"}

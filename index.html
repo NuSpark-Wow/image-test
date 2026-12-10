@@ -262,7 +262,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>See the Real Thing</title>
+<title>Find More Photos</title>
 <style>
   :root{--navy:#123166;--gold:#F2B33D;--ivory:#fffdf7;--ink:#1d2433;--line:#d9dce6;--soft:#5b6475}
   *{box-sizing:border-box}
@@ -321,6 +321,11 @@
   #otherWrap.on{display:block}
   .will{margin-top:12px;font-size:14px;color:var(--navy);background:#fff8e8;border:1px solid var(--gold);border-radius:10px;padding:8px 12px}
   .will b{font-weight:800}
+  .will .edit{margin-left:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle}
+  .paste{margin-top:12px}
+  .paste textarea{width:100%;font-size:15px;line-height:1.45;padding:10px 12px;border:2px solid var(--line);border-radius:10px;resize:vertical;font-family:inherit}
+  .tip{font-size:12px;color:var(--soft);margin-top:4px}
+  .honest{font-size:13px;color:var(--soft);margin-top:8px;line-height:1.45}
   .sec{margin-top:16px}
   .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
   .sh h3{margin:0;font-size:16px;color:var(--navy)}
@@ -351,13 +356,20 @@
 <body>
 <div class="w">
   <div class="top">
-    <h2>📷 See the Real Thing</h2>
+    <h2>📷 Find More Photos</h2>
     <p>Look up real photos and diagrams of anything in the tool above. Tap any picture to see it bigger.</p>
   </div>
   <div class="in">
     <label for="q">What do you want to see?</label>
     <div class="ex">Example: Wright Flyer, 1957 Lionel train set, Apollo 11 command module, Hope Diamond</div>
     <input id="q" type="text" maxlength="80" autocomplete="off" style="width:100%;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px">
+
+    <div class="paste">
+      <label for="paste">Or paste a description</label>
+      <div class="ex">Copy a paragraph from this page, or any description, and paste it here. We'll turn it into a photo search for you.</div>
+      <textarea id="paste" rows="3" maxlength="3000"></textarea>
+      <div class="tip">Tip: on a phone, press and hold the words to copy them. On a computer, highlight them and copy.</div>
+    </div>
 
     <div class="more">
       <h4>More details <small>(optional, skip any of these)</small></h4>
@@ -393,11 +405,12 @@
       </div>
     </div>
 
-    <div class="will" id="will">Searching for: <b>type what you want to see</b></div>
+    <div class="will" id="will">Searching for: <b>type or paste what you want to see</b></div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="go">Show Photos</button>
       <button class="btn" id="gg">See More on Google ↗</button>
     </div>
+    <div class="honest">Real photos and diagrams from around the web. Results vary, so try different words or a different kind of picture.</div>
 
     <div class="sec">
       <div class="sh"><h3>📸 Photos and Diagrams</h3><small id="st-brave">from around the web</small></div>
@@ -405,7 +418,7 @@
     </div>
 
 
-    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+    <div class="help"><b>How it works:</b> type what you want to see, or paste a description from the page, and tap <b>Show Photos</b>. A pasted description is turned into a short search, shown on the yellow line; tap <b>✏️ Edit</b> to change the words. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
   </div>
 </div>
 
@@ -428,8 +441,20 @@
     const subject = [add(val("fYear")), add(val("fWho")), what, add(val("fMore"))].filter(Boolean).join(" ");
     return { what, subject, full: [subject, k && !subject.toLowerCase().includes(k.toLowerCase()) ? k : ""].filter(Boolean).join(" ") };
   }
-  function showWill(){ const p = parts(); $("will").innerHTML = "Searching for: <b>" + (p.what ? esc(p.full) : "type what you want to see") + "</b>"; }
-  ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("input", showWill));
+  // Pasted text waits until Show Photos; then the AI turns it into a short search that lands in the "What do you want to see?" box
+  let pasteUsed = "", reading = false;
+  const pasteNew = () => { const t = val("paste"); return t && t !== pasteUsed ? t : ""; };
+  function showWill(){
+    if (reading) return;
+    const p = parts();
+    if (pasteNew()) { $("will").innerHTML = "Searching for: <b>your pasted description</b> (tap Show Photos and we'll turn it into a search)"; return; }
+    $("will").innerHTML = "Searching for: <b>" + (p.what ? esc(p.full) : "type or paste what you want to see") + "</b>" + (p.what ? ' <button type="button" class="edit" id="edit">✏️ Edit</button>' : "");
+  }
+  $("will").addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("#edit")) return;
+    const q = $("q"); q.scrollIntoView({ behavior: "smooth", block: "center" }); q.focus(); try { q.select(); } catch (x) {}
+  });
+  ["q","fYear","fWho","fMore","fOther","paste"].forEach(id => $(id).addEventListener("input", showWill));
   document.addEventListener("click", () => setTimeout(showWill, 0)); // keeps the line right after Erase, Clear or the mic
   $("kinds").querySelectorAll("button").forEach(b => b.onclick = () => {
     kind = kind === b.dataset.k ? "" : b.dataset.k;
@@ -437,10 +462,25 @@
     $("otherWrap").classList.toggle("on", kind === "other"); showWill(); height();
   });
 
-  function search(topic){
+  async function readPaste(text){
+    reading = true;
+    $("will").innerHTML = '<span class="hg">⏳</span> Reading your description…';
+    let s = "";
+    try {
+      const r = await fetch("/api/describe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, hint: val("q") }) });
+      const d = await r.json(); s = String(d.search || "").trim();
+    } catch (e) {}
+    // if the AI can't answer, use the first few words of the description
+    if (!s) s = text.replace(/[^\w\s'-]/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 8).join(" ");
+    reading = false; pasteUsed = text;
+    $("q").value = s.slice(0, 80);
+  }
+  async function search(topic){
     if (topic) { $("q").value = topic; showWill(); }
+    else if (pasteNew()) { const btn = $("go"); btn.disabled = true; await readPaste(pasteNew()); btn.disabled = false; }
+    showWill();
     const p = parts();
-    if (!p.what) { $("q").focus(); return; }
+    if (!p.what) { (val("paste") ? $("paste") : $("q")).focus(); return; }
     const q = p.full; lastQ = q; const me = ++run;
     ROWS.forEach(r => {
       const sq = q;
@@ -491,13 +531,24 @@
     paint();
   }
 
-  function google(){
-    const q = parts().what ? parts().full : lastQ;
-    if (!q) { $("q").focus(); return; }
+  async function google(){
     const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
-    window.open("https://www.google.com/search?udm=2&safe=active&q=" + encodeURIComponent(q), "_blank",
-      "popup=yes,noopener,noreferrer,resizable=yes,scrollbars=yes,width="+w+",height="+h+",left="+left+",top=80");
+    const feat = "popup=yes,resizable=yes,scrollbars=yes,width="+w+",height="+h+",left="+left+",top=80";
+    const go = q => "https://www.google.com/search?udm=2&safe=active&q=" + encodeURIComponent(q);
+    if (pasteNew()) {
+      // the window opens right away (browsers only allow pop-ups straight from a tap), then goes to Google once the description is read
+      const win = window.open("about:blank", "_blank", feat);
+      await readPaste(pasteNew()); showWill();
+      const q = parts().full;
+      if (win && !win.closed) { try { win.opener = null; win.location.href = go(q); } catch (e) { win.close(); window.open(go(q), "_blank", "noopener,noreferrer," + feat); } }
+      else window.open(go(q), "_blank", "noopener,noreferrer," + feat);
+      return;
+    }
+    const q = parts().what ? parts().full : lastQ;
+    if (!q) { (val("paste") ? $("paste") : $("q")).focus(); return; }
+    window.open(go(q), "_blank", "noopener,noreferrer," + feat);
   }
+
 
   $("go").onclick = () => search();
   $("gg").onclick = google;

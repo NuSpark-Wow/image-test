@@ -289,6 +289,10 @@
   #mkgo{background:var(--gold);color:var(--navy)}
   .madebox{margin-top:10px}
   .madebox .wait{font-size:14px;color:var(--navy);padding:16px;background:#fff;border-radius:10px;border:1px dashed var(--gold);text-align:center}
+  .factbox{margin-top:12px;background:#fff8e8;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;text-align:left;min-height:64px;transition:opacity .4s}
+  .factbox .fl{font-size:12px;font-weight:800;color:var(--navy);letter-spacing:.3px;text-transform:uppercase;margin-bottom:3px}
+  .factbox .ft{font-size:14px;color:var(--ink);line-height:1.45}
+  .factbox .fn{font-size:11px;color:var(--soft);margin-top:4px}
   .hg{display:inline-block;animation:hg 1.6s ease-in-out infinite}
   @keyframes hg{0%{transform:rotate(0)}45%{transform:rotate(0)}55%{transform:rotate(180deg)}100%{transform:rotate(180deg)}}
   .madeimg{position:relative;border-radius:12px;overflow:hidden;background:#111;cursor:pointer}
@@ -326,12 +330,9 @@
   .cell{position:relative;border:0;padding:0;background:#eef0f5;border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;display:flex;flex-direction:column}
   .cell img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#e3e6ee}
   .cell span{font-size:11px;padding:4px 6px;color:#3b4456;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pin{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:15px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-  .pin.on{background:var(--gold)}
+  .zoom{position:absolute;top:5px;right:5px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.92);font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+  .rowtip{font-size:13px;color:var(--navy);font-weight:700;margin-top:6px}
   .msg{font-size:14px;color:var(--soft);padding:10px 2px;line-height:1.45}
-  .board{margin-top:18px;background:#f7f8fb;border:2px dashed var(--gold);border-radius:12px;padding:12px}
-  .board .strip{grid-template-columns:repeat(6,minmax(0,1fr))}
-  @media (max-width:900px){.board .strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .clr{background:#e8ebf2;color:var(--ink);font-size:13px;padding:6px 12px}
   .help{margin-top:14px;font-size:13px;color:var(--soft);line-height:1.5}
   .galbg{position:fixed;inset:0;z-index:9000;background:rgba(10,18,34,.86);display:flex;align-items:center;justify-content:center;padding:10px}
@@ -345,14 +346,13 @@
   .nav{display:flex;gap:8px;flex-wrap:wrap}
   .nav button,.nav a{font-size:14px;font-weight:700;padding:9px 13px;border-radius:10px;border:0;cursor:pointer;background:#e8ebf2;color:var(--ink);text-decoration:none}
   .nav a{background:var(--navy);color:#fff}
-  .nav .pinbig.on{background:var(--gold);color:var(--navy)}
 </style>
 </head>
 <body>
 <div class="w">
   <div class="top">
     <h2>📷 See the Real Thing</h2>
-    <p>Look up real photos and diagrams of anything in the tool above, and pin your favorites to keep them handy while you learn.</p>
+    <p>Look up real photos and diagrams of anything in the tool above. Tap any picture to see it bigger.</p>
   </div>
   <div class="in">
     <div class="made">
@@ -415,17 +415,9 @@
       <div class="sh"><h3>📸 Photos and Diagrams</h3><small id="st-brave">from around the web</small></div>
       <div id="b-brave"><div class="msg">Search above and real photos show up here.</div></div>
     </div>
-    <div class="sec">
-      <div class="sh"><h3>🏛️ Museum and History Photos</h3><small id="st-wikimedia">from Wikimedia Commons</small></div>
-      <div id="b-wikimedia"><div class="msg">Photos from museums and public archives show up here.</div></div>
-    </div>
 
-    <div class="board">
-      <div class="sh"><h3>📌 My Reference Board</h3><button class="btn clr" id="clrb">Clear board</button></div>
-      <div id="board"><div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div></div>
-    </div>
 
-    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. Tap any photo to see it bigger, with where it came from. Tap <b>📌</b> to pin it to your board. <b>Create a Picture for This Page</b> makes an AI illustration from this page's own words; diagram labels are made by AI, so give them a quick check. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. <b>Tap any photo to see it bigger</b>, with where it came from, and use Back and Next to flip through them. <b>Create a Picture for This Page</b> makes an AI illustration from this page's own words; diagram labels are made by AI, so give them a quick check. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
   </div>
 </div>
 
@@ -433,11 +425,9 @@
 (function(){
   const $ = id => document.getElementById(id);
   const esc = s => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const ROWS = [{id:"brave", label:"Photos and Diagrams", note:"from around the web"}, {id:"wikimedia", label:"Museum and History Photos", note:"from Wikimedia Commons"}];
-  const results = {brave:[], wikimedia:[]};
-  let pins = [], lastQ = "", run = 0;
-  const key = g => g.full;
-  const pinned = g => pins.some(p => key(p) === key(g));
+  const ROWS = [{id:"brave", label:"Photos and Diagrams", note:"from around the web"}];
+  const results = {brave:[]};
+  let lastQ = "", run = 0;
 
   // Put the visitor's own words together, in a natural order. Nothing is guessed or changed.
   let kind = "";
@@ -465,17 +455,17 @@
     if (!p.what) { $("q").focus(); return; }
     const q = p.full; lastQ = q; const me = ++run;
     ROWS.forEach(r => {
-      // the museum archive only understands short searches, so it gets the subject without the picture-kind words
-      const sq = r.id === "wikimedia" ? p.subject : q;
+      const sq = q;
       $("st-"+r.id).textContent = "searching…";
       $("b-"+r.id).innerHTML = '<div class="msg">⏳ Looking for photos…</div>';
       fetch("/api/images?source="+r.id+"&q="+encodeURIComponent(sq)).then(x => x.json()).then(d => {
         if (me !== run) return;
         results[r.id] = d.images || [];
+        if (results[r.id].length > 1 && results[r.id].length % 2) results[r.id].pop(); // keep rows even
         if (d.blocked) return note(r, "That search names a character owned by a company, so no photos are shown here.");
         if (d.error === "slow_down") return note(r, "Lots of searches this hour. Please try again a little later.");
         if (d.error === "not_allowed") return note(r, "This only works on Learn...Wow! pages.");
-        if (!d.found) return note(r, r.id === "wikimedia" ? "No museum photos for this one. Try the photos above, or See More on Google." : "No photos came back. Try different words, or See More on Google.");
+        if (!d.found) return note(r, "No photos came back. Try different words, or See More on Google.");
         $("st-"+r.id).textContent = r.note;
         draw(r.id);
       }).catch(() => { if (me === run) note(r, "Couldn't load photos. Please try again."); });
@@ -484,30 +474,15 @@
   function note(r, m){ $("st-"+r.id).textContent = r.note; $("b-"+r.id).innerHTML = '<div class="msg">'+m+'</div>'; height(); }
 
   function cells(list, where){
-    return '<div class="strip">' + list.map((g,i) => `<div class="cell" data-w="${where}" data-i="${i}"><img src="${g.thumb.startsWith("data:")?g.thumb:esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span><button class="pin${pinned(g)?" on":""}" aria-label="Pin this photo" title="Pin to my board">📌</button></div>`).join("") + '</div>';
+    return '<div class="strip">' + list.map((g,i) => `<div class="cell" data-w="${where}" data-i="${i}"><img src="${g.thumb.startsWith("data:")?g.thumb:esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span><span class="zoom" aria-hidden="true">🔍</span></div>`).join("") + '</div>';
   }
   function hook(box, list, where){
     box.querySelectorAll(".cell").forEach(c => {
       const g = list[+c.dataset.i];
       c.onclick = () => view(list, +c.dataset.i, where);
-      c.querySelector(".pin").onclick = e => { e.stopPropagation(); toggle(g); };
     });
   }
-  function draw(id){ const box = $("b-"+id); box.innerHTML = cells(results[id], id); hook(box, results[id], id); height(); }
-  function drawBoard(){
-    const box = $("board");
-    if (!pins.length) box.innerHTML = '<div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div>';
-    else { box.innerHTML = cells(pins, "board"); hook(box, pins, "board"); }
-    height();
-  }
-  function toggle(g){
-    if (pinned(g)) pins = pins.filter(p => key(p) !== key(g));
-    else { if (pins.length >= 12) { alertBoard(); return; } pins.push(Object.assign({q:lastQ}, g)); }
-    ROWS.forEach(r => { if (results[r.id].length) draw(r.id); });
-    drawBoard();
-  }
-  function alertBoard(){ const m = document.createElement("div"); m.className = "msg"; m.textContent = "Your board holds 12 photos. Unpin one to add another."; $("board").prepend(m); setTimeout(() => m.remove(), 3500); }
-
+  function draw(id){ const box = $("b-"+id); box.innerHTML = '<div class="rowtip">👆 Tap any photo to see it bigger</div>' + cells(results[id], id); hook(box, results[id], id); height(); }
   function view(list, start, where){
     let i = start;
     const bg = document.createElement("div"); bg.className = "galbg"; document.body.appendChild(bg);
@@ -516,13 +491,12 @@
     const step = n => { if (!list.length) return close(); i = (i + n + list.length) % list.length; paint(); };
     function paint(){
       const g = list[i]; if (!g) return close();
-      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="board"?"My Reference Board":where==="made"?"Made for This Page":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
+      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="made"?"Made for This Page":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
         <div class="big"><img src="${g.full.startsWith("data:")?g.full:esc(g.full)}" alt="${esc(g.title)}" referrerpolicy="no-referrer"></div>
         <div class="cap"><b>${esc(g.title)||"Untitled"}</b><br><small>From ${esc(g.source)}${g.credit?" · By "+esc(g.credit):""}${g.license?" · "+esc(g.license):""}</small></div>
-        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button><button class="pinbig${pinned(g)?" on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button>${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a>`:""}</div></div>`;
+        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button>${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a>`:""}</div></div>`;
       bg.querySelector(".galx").onclick = close;
       bg.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step(+b.dataset.n));
-      bg.querySelector(".pinbig").onclick = () => { toggle(g); if (where === "board") { list = pins; if (i >= list.length) i = list.length - 1; } paint(); };
     }
     bg.onclick = e => { if (e.target === bg) close(); };
     document.addEventListener("keydown", k);
@@ -540,10 +514,11 @@
     if (making) return;
     if (!page) return madeMsg("A picture for this page isn't available here yet. Try the real photos below.");
     making = true; $("mkgo").disabled = true;
-    madeMsg('<span class="hg">⏳</span> Reading this page and creating your picture… this takes about 20 to 40 seconds.');
+    madeMsg('<span class="hg">⏳</span> Reading this page and creating your picture… this takes about 20 to 40 seconds.<div class="factbox" id="factbox" style="display:none"><div class="fl">💡 Did you know?</div><div class="ft" id="facttext"></div><div class="fn" id="factnum"></div></div>');
+    startFacts();
     fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({title: page.title, url: page.url, text: page.text, topic, style: pstyle, fresh: !!fresh})})
       .then(r => r.json()).then(d => {
-        making = false; $("mkgo").disabled = false;
+        making = false; $("mkgo").disabled = false; stopFacts();
         if (d.error === "slow_down") return madeMsg("You've made a lot of pictures this hour. Please try again a little later.");
         if (d.error === "not_set_up") return madeMsg("Pictures for this page aren't switched on yet.");
         if (d.error === "declined") return madeMsg("There isn't a good picture to make for this page. Try the real photos below.");
@@ -551,17 +526,37 @@
         made = {thumb: d.src, full: d.src, title: d.caption || "Made for this page", source: "AI illustration", credit: "", license: "", link: "", prompt: d.prompt, q: page.title};
         showMade();
         if (!d.saved && d.key) shrinkAndSave(d.src, d.key);
-      }).catch(() => { making = false; $("mkgo").disabled = false; madeMsg("The picture couldn't be made this time. Please try again."); });
+      }).catch(() => { making = false; $("mkgo").disabled = false; stopFacts(); madeMsg("The picture couldn't be made this time. Please try again."); });
   }
+  // rotate "Did you know?" facts about this page while the picture is being made
+  let facts = null, factTimer = null, factI = 0;
+  function showFact(){
+    const box = $("factbox"); if (!box || !facts || !facts.length) return;
+    box.style.display = "block"; box.style.opacity = 0;
+    setTimeout(() => {
+      if (!$("facttext")) return;
+      $("facttext").innerHTML = facts[factI % facts.length];
+      $("factnum").textContent = "Fact " + ((factI % facts.length) + 1) + " of " + facts.length;
+      box.style.opacity = 1; factI++; height();
+    }, 250);
+  }
+  function startFacts(){
+    stopFacts(); factI = 0;
+    const go = () => { showFact(); factTimer = setInterval(showFact, 7000); };
+    if (facts) return go();
+    fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({mode:"facts", title: page.title, url: page.url, text: page.text, topic})})
+      .then(r => r.json()).then(d => { if (d.facts && d.facts.length) { facts = d.facts; if (making) go(); } }).catch(() => {});
+  }
+  function stopFacts(){ if (factTimer) clearInterval(factTimer); factTimer = null; }
   function showMade(){
     const g = made;
     $("madebox").innerHTML = `<div class="madeimg" id="mimg"><img src="${g.full}" alt="${esc(g.title)}"><span class="badge">🎨 AI illustration</span></div>
       <div class="madecap">${esc(g.title)}</div>
-      <div class="madebtns"><button id="mpin" class="${pinned(g)?"on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button><button id="mprm">📝 See the prompt</button><button id="mnew">🔄 Make a new one</button></div>
+      <div class="madebtns"><button id="mbig">🔍 See it bigger</button><button id="mprm">📝 See the prompt</button><button id="mnew">🔄 Make a new one</button></div>
       <div class="promptbox" id="mbox"><b>The prompt the AI used:</b><br><span id="mtxt">${esc(g.prompt||"")}</span><div style="margin-top:8px"><button class="btn clr" id="mcopy">Copy prompt</button></div></div>
       <div class="note">Made by AI from this page's words, so it's an illustration, not a real photo.${pstyle==="diagram"?" Labels are written by AI; give them a quick check.":""}</div>`;
     $("mimg").onclick = () => view([g], 0, "made");
-    $("mpin").onclick = () => { toggle(g); showMade(); };
+    $("mbig").onclick = () => view([g], 0, "made");
     $("mprm").onclick = () => $("mbox").classList.toggle("on");
     $("mcopy").onclick = () => { try { navigator.clipboard.writeText(g.prompt || ""); $("mcopy").textContent = "Copied!"; } catch (e) {} };
     $("mnew").onclick = () => makePicture(true);
@@ -595,7 +590,6 @@
   $("go").onclick = () => search();
   $("gg").onclick = google;
   ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") search(); }));
-  $("clrb").onclick = () => { pins = []; ROWS.forEach(r => { if (results[r.id].length) draw(r.id); }); drawBoard(); };
 
   // Later: a tool on the same page can send its topic here, e.g. {lwPhotoTopic:"1957 Lionel train set"}
   window.addEventListener("message", e => {
@@ -605,7 +599,7 @@
       const pc = d.lwPageCopy;
       page = { title: String(pc.title || "").slice(0, 200), url: String(pc.url || "").slice(0, 300), text: String(pc.text || "").slice(0, 4000) };
     }
-    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) { topic = d.lwPhotoTopic.slice(0,80); search(topic); }
+    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) { topic = d.lwPhotoTopic.slice(0,80); facts = null; search(topic); }
   });
 
   function height(){ try { parent.postMessage({lwPhotosHeight: document.documentElement.scrollHeight + 10}, "*"); } catch(e){} }

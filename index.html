@@ -262,168 +262,260 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Image Search Test</title>
+<title>See the Real Thing</title>
 <style>
-  :root{--navy:#123166;--gold:#F2B33D;--ivory:#fffdf7;--ink:#1d2433;--line:#d9dce6}
+  :root{--navy:#123166;--gold:#F2B33D;--ivory:#fffdf7;--ink:#1d2433;--line:#d9dce6;--soft:#5b6475}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f3f5fa}
-  .wrap{max-width:1400px;margin:0 auto;padding:18px 14px 30px}
-  header{background:var(--navy);color:#fff;border-radius:16px;padding:18px 20px}
-  header h1{margin:0 0 4px;font-size:28px}
-  header p{margin:0;opacity:.9;font-size:15px;line-height:1.45}
-  .how{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0;font-size:14px;line-height:1.5}
-  .how ol{margin:6px 0 0;padding-left:20px}
-  .search{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-  .search label{font-weight:700;display:block}
-  .search .ex{font-size:13px;color:#5b6475;margin:3px 0 8px}
+  html,body{margin:0;background:transparent}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+  .w{max-width:1400px;margin:0 auto;background:#fff;border:2px solid var(--gold);border-radius:16px;overflow:hidden}
+  .top{background:var(--navy);color:#fff;padding:14px 18px}
+  .top h2{margin:0;font-size:22px}
+  .top p{margin:3px 0 0;font-size:14px;opacity:.9;line-height:1.4}
+  .in{padding:14px 18px 18px}
+  label{font-weight:700;color:var(--navy);display:block}
+  .ex{font-size:13px;color:var(--soft);margin:2px 0 6px}
   .row{display:flex;gap:8px;flex-wrap:wrap}
-  .row input{flex:1 1 260px;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px}
-  .row button{font-size:16px;font-weight:700;padding:11px 18px;border-radius:10px;border:0;cursor:pointer}
+  .row input{flex:1 1 240px;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px}
+  .btn{font-size:15px;font-weight:700;padding:11px 16px;border-radius:10px;border:0;cursor:pointer}
   #go{background:var(--gold);color:var(--navy)}
-  #clr{background:#e8ebf2;color:var(--ink)}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .chips button{border:1px solid var(--line);background:#f7f8fb;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
-  .cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
-  @media (max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media (max-width:640px){.cols{grid-template-columns:1fr}}
-  .col{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column}
-  .col h2{margin:0;font-size:18px;color:var(--navy)}
-  .col .tag{font-size:12px;color:#5b6475;margin:2px 0 8px;line-height:1.4}
-  .col .stat{font-size:12px;font-weight:700;color:var(--navy);background:#eef2fb;border-radius:8px;padding:5px 8px;margin-bottom:8px;min-height:26px}
-  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .cell{border:0;padding:0;background:#eef0f5;border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;display:flex;flex-direction:column}
+  #gg{background:var(--navy);color:#fff}
+  .more{margin-top:12px;background:#f7f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .more h4{margin:0 0 8px;font-size:14px;color:var(--navy)}
+  .more h4 small{font-weight:400;color:var(--soft)}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (max-width:760px){.grid3{grid-template-columns:1fr}}
+  .f label{font-size:13px}
+  .f .ex{font-size:12px;margin:1px 0 4px}
+  .f input{width:100%;font-size:15px;padding:9px 10px;border:2px solid var(--line);border-radius:8px}
+  .kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .kinds button{border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .kinds button.on{background:var(--gold);border-color:var(--gold)}
+  #otherWrap{display:none;margin-top:8px}
+  #otherWrap.on{display:block}
+  .will{margin-top:12px;font-size:14px;color:var(--navy);background:#fff8e8;border:1px solid var(--gold);border-radius:10px;padding:8px 12px}
+  .will b{font-weight:800}
+  .sec{margin-top:16px}
+  .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .sh h3{margin:0;font-size:16px;color:var(--navy)}
+  .sh small{color:var(--soft);font-size:12px}
+  .strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:8px}
+  @media (max-width:900px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .cell{position:relative;border:0;padding:0;background:#eef0f5;border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;display:flex;flex-direction:column}
   .cell img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#e3e6ee}
   .cell span{font-size:11px;padding:4px 6px;color:#3b4456;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .msg{font-size:14px;color:#5b6475;padding:14px 4px;line-height:1.45}
-  .vote{margin-top:10px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px;font-weight:700;cursor:pointer;color:var(--navy)}
-  .vote.on{background:var(--gold);border-color:var(--gold)}
-  .score{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px}
-  .galbg{position:fixed;inset:0;z-index:9000;background:rgba(10,18,34,.85);display:flex;align-items:center;justify-content:center;padding:14px}
-  .galbox{background:var(--ivory);width:min(900px,100%);max-height:94vh;overflow:auto;border-radius:16px;border:3px solid var(--gold);padding:14px}
+  .pin{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:15px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .pin.on{background:var(--gold)}
+  .msg{font-size:14px;color:var(--soft);padding:10px 2px;line-height:1.45}
+  .board{margin-top:18px;background:#f7f8fb;border:2px dashed var(--gold);border-radius:12px;padding:12px}
+  .board .strip{grid-template-columns:repeat(6,minmax(0,1fr))}
+  @media (max-width:900px){.board .strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .clr{background:#e8ebf2;color:var(--ink);font-size:13px;padding:6px 12px}
+  .help{margin-top:14px;font-size:13px;color:var(--soft);line-height:1.5}
+  .galbg{position:fixed;inset:0;z-index:9000;background:rgba(10,18,34,.86);display:flex;align-items:center;justify-content:center;padding:10px}
+  .galbox{background:var(--ivory);width:min(900px,100%);max-height:96vh;overflow:auto;border-radius:16px;border:3px solid var(--gold);padding:12px}
   .galhd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-  .galhd h3{margin:0;color:var(--navy);font-size:18px}
-  .galx{border:0;background:var(--navy);color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer;flex:none}
-  .big img{width:100%;max-height:62vh;object-fit:contain;background:#111;border-radius:10px;display:block;margin-top:10px}
+  .galhd h4{margin:0;color:var(--navy);font-size:16px}
+  .galx{border:0;background:var(--navy);color:#fff;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;flex:none}
+  .big img{width:100%;max-height:58vh;object-fit:contain;background:#111;border-radius:10px;display:block;margin-top:8px}
   .cap{font-size:14px;margin:8px 0;line-height:1.45}
-  .cap small{color:#5b6475}
+  .cap small{color:var(--soft)}
   .nav{display:flex;gap:8px;flex-wrap:wrap}
-  .nav button,.nav a{font-size:14px;font-weight:700;padding:9px 14px;border-radius:10px;border:0;cursor:pointer;background:#e8ebf2;color:var(--ink);text-decoration:none}
+  .nav button,.nav a{font-size:14px;font-weight:700;padding:9px 13px;border-radius:10px;border:0;cursor:pointer;background:#e8ebf2;color:var(--ink);text-decoration:none}
   .nav a{background:var(--navy);color:#fff}
+  .nav .pinbig.on{background:var(--gold);color:var(--navy)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>📷 Image Search Test</h1>
-    <p>One search, four photo sources side by side. Compare which one shows the best real photos.</p>
-  </header>
-
-  <div class="how"><b>How to use it</b>
-    <ol>
-      <li>Type something real, like a collectible, an invention or a famous place, then tap <b>Search</b>.</li>
-      <li>Each column shows up to 8 photos from a different source, plus how fast it answered.</li>
-      <li>Tap any photo to see it bigger, with who took it, its license and a link to where it came from.</li>
-      <li>Tap <b>👍 Best for this search</b> under the column that did best. The scoreboard at the bottom keeps count for this visit.</li>
-    </ol>
+<div class="w">
+  <div class="top">
+    <h2>📷 See the Real Thing</h2>
+    <p>Look up real photos and diagrams of anything in the tool above, and pin your favorites to keep them handy while you learn.</p>
   </div>
-
-  <div class="search">
+  <div class="in">
     <label for="q">What do you want to see?</label>
-    <div class="ex">Example: 1957 Lionel train set, Apollo 11 command module, Wright Flyer</div>
-    <div class="row">
-      <input id="q" type="text" maxlength="120" autocomplete="off">
-      <button id="go">Search</button>
-      <button id="clr">Clear results</button>
-    </div>
-    <div class="chips" id="chips"></div>
-  </div>
+    <div class="ex">Example: Wright Flyer, 1957 Lionel train set, Apollo 11 command module, Hope Diamond</div>
+    <input id="q" type="text" maxlength="80" autocomplete="off" style="width:100%;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px">
 
-  <div class="cols" id="cols"></div>
-  <div class="score" id="score"><b>Scoreboard:</b> no votes yet.</div>
+    <div class="more">
+      <h4>More details <small>(optional, skip any of these)</small></h4>
+      <div class="grid3">
+        <div class="f">
+          <label for="fYear">Year or era</label>
+          <div class="ex">Example: 1957, 1960s, ancient Rome</div>
+          <input id="fYear" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <div class="f">
+          <label for="fWho">Maker, person or place</label>
+          <div class="ex">Example: Lionel, Smithsonian, Kitty Hawk</div>
+          <input id="fWho" type="text" maxlength="50" autocomplete="off">
+        </div>
+        <div class="f">
+          <label for="fMore">Anything else to add?</label>
+          <div class="ex">Example: pink, original box, side view</div>
+          <input id="fMore" type="text" maxlength="60" autocomplete="off">
+        </div>
+      </div>
+      <div class="f" style="margin-top:10px">
+        <label>Kind of picture (tap one)</label>
+        <div class="kinds" id="kinds">
+          <button type="button" data-k="photo">Real photo</button>
+          <button type="button" data-k="museum display">Museum display</button>
+          <button type="button" data-k="cutaway diagram">Diagram or cutaway</button>
+          <button type="button" data-k="vintage advertisement catalog">Old ad or catalog</button>
+          <button type="button" data-k="inside view">Inside view</button>
+          <button type="button" data-k="close up detail">Close-up detail</button>
+          <button type="button" data-k="other">Other</button>
+        </div>
+        <div id="otherWrap"><label for="fOther">What kind of picture?</label><div class="ex">Example: blueprint, map, before and after</div><input id="fOther" type="text" maxlength="40" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <div class="will" id="will">Searching for: <b>type what you want to see</b></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="go">Show Photos</button>
+      <button class="btn" id="gg">See More on Google ↗</button>
+    </div>
+
+    <div class="sec">
+      <div class="sh"><h3>📸 Photos and Diagrams</h3><small id="st-brave">from around the web</small></div>
+      <div id="b-brave"><div class="msg">Search above and real photos show up here.</div></div>
+    </div>
+    <div class="sec">
+      <div class="sh"><h3>🏛️ Museum and History Photos</h3><small id="st-wikimedia">from Wikimedia Commons</small></div>
+      <div id="b-wikimedia"><div class="msg">Photos from museums and public archives show up here.</div></div>
+    </div>
+
+    <div class="board">
+      <div class="sh"><h3>📌 My Reference Board</h3><button class="btn clr" id="clrb">Clear board</button></div>
+      <div id="board"><div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div></div>
+    </div>
+
+    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. Tap any photo to see it bigger, with where it came from. Tap <b>📌</b> to pin it to your board. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+  </div>
 </div>
 
 <script>
 (function(){
-  const SRC = [
-    {id:"wikimedia", name:"Wikimedia Commons", tag:"Museum and public photos. No key, no cost. Credited and licensed, can be saved."},
-    {id:"openverse", name:"Openverse", tag:"Openly licensed photos from many sites. No key, no cost. Credited, can be saved."},
-    {id:"brave", name:"Brave", tag:"Widest real-photo search. About half a cent per search. Can't be saved."},
-    {id:"serper", name:"Serper (Google)", tag:"Google-style results. Paid per search. Same legal risk as SerpApi, which Google sued."}
-  ];
-  const EX = ["1957 Lionel train set","Apollo 11 command module","Wright Flyer","Barbie 1959","Fender Stratocaster 1954","Hope Diamond","Model T Ford","Rotary telephone"];
   const $ = id => document.getElementById(id);
   const esc = s => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const results = {}, votes = {}, voted = {};
-  let lastQ = "", run = 0;
+  const ROWS = [{id:"brave", label:"Photos and Diagrams", note:"from around the web"}, {id:"wikimedia", label:"Museum and History Photos", note:"from Wikimedia Commons"}];
+  const results = {brave:[], wikimedia:[]};
+  let pins = [], lastQ = "", run = 0;
+  const key = g => g.full;
+  const pinned = g => pins.some(p => key(p) === key(g));
 
-  $("cols").innerHTML = SRC.map(s => `<div class="col" id="c-${s.id}"><h2>${s.name}</h2><div class="tag">${s.tag}</div><div class="stat" id="s-${s.id}">Waiting for a search</div><div class="body" id="b-${s.id}"><div class="msg">Photos show up here.</div></div><button class="vote" id="v-${s.id}" disabled>👍 Best for this search</button></div>`).join("");
-  $("chips").innerHTML = EX.map(e => `<button type="button">${esc(e)}</button>`).join("");
-  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => { $("q").value = b.textContent; search(); });
-
-  function search(){
-    const q = $("q").value.trim();
-    if (!q) { $("q").focus(); return; }
-    lastQ = q; const me = ++run; voted[q] = voted[q] || null;
-    SRC.forEach(s => {
-      $("s-"+s.id).textContent = "Searching…";
-      $("b-"+s.id).innerHTML = '<div class="msg">⏳ Looking for photos…</div>';
-      const v = $("v-"+s.id); v.disabled = true; v.classList.toggle("on", voted[q] === s.id);
-      const t0 = performance.now();
-      fetch("/api/images?source="+s.id+"&q="+encodeURIComponent(q)).then(r => r.json()).then(d => {
-        if (me !== run) return;
-        const secs = ((performance.now()-t0)/1000).toFixed(1);
-        results[s.id] = d.images || [];
-        if (d.blocked) return show(s.id, "Not shown", "That search names a character owned by a company, so no photos are shown.");
-        if (d.error === "slow_down") return show(s.id, "Too many searches", "Too many searches this hour. Try again a little later.");
-        if (d.error === "not_allowed") return show(s.id, "Locked", "This page only works on NuSpark websites.");
-        if (d.reason === "no_key") return show(s.id, "No key yet", "Add the API key for this source in Vercel, then redeploy.");
-        if (!d.found) return show(s.id, secs+"s · 0 photos", "No photos came back"+(d.reason?" ("+esc(d.reason)+")":"")+".");
-        $("s-"+s.id).textContent = secs+"s · "+d.images.length+" photos";
-        $("b-"+s.id).innerHTML = '<div class="grid">'+d.images.map((g,i) => `<button class="cell" data-i="${i}"><img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span></button>`).join("")+'</div>';
-        $("b-"+s.id).querySelectorAll(".cell").forEach(c => c.onclick = () => openGallery(s, +c.dataset.i));
-        $("v-"+s.id).disabled = false; height();
-      }).catch(() => { if (me === run) show(s.id, "Error", "Couldn't reach this source. Try again."); });
-    });
+  // Put the visitor's own words together, in a natural order. Nothing is guessed or changed.
+  let kind = "";
+  const val = id => $(id).value.replace(/\s+/g, " ").trim();
+  function parts(){
+    const what = val("q");
+    const low = what.toLowerCase();
+    const add = t => t && !low.includes(t.toLowerCase()) ? t : "";
+    const k = kind === "other" ? val("fOther") : kind;
+    const subject = [add(val("fYear")), add(val("fWho")), what, add(val("fMore"))].filter(Boolean).join(" ");
+    return { what, subject, full: [subject, k && !subject.toLowerCase().includes(k.toLowerCase()) ? k : ""].filter(Boolean).join(" ") };
   }
-  function show(id, stat, msg){ $("s-"+id).textContent = stat; $("b-"+id).innerHTML = '<div class="msg">'+msg+'</div>'; height(); }
-
-  SRC.forEach(s => $("v-"+s.id).onclick = () => {
-    const prev = voted[lastQ];
-    if (prev === s.id) return;
-    if (prev) votes[prev]--;
-    votes[s.id] = (votes[s.id]||0) + 1; voted[lastQ] = s.id;
-    SRC.forEach(x => $("v-"+x.id).classList.toggle("on", x.id === s.id));
-    const total = Object.values(votes).reduce((a,b)=>a+b,0);
-    $("score").innerHTML = "<b>Scoreboard</b> ("+total+" search"+(total===1?"":"es")+" judged): " + SRC.map(x => esc(x.name)+" <b>"+(votes[x.id]||0)+"</b>").join(" · ");
+  function showWill(){ const p = parts(); $("will").innerHTML = "Searching for: <b>" + (p.what ? esc(p.full) : "type what you want to see") + "</b>"; }
+  ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("input", showWill));
+  document.addEventListener("click", () => setTimeout(showWill, 0)); // keeps the line right after Erase, Clear or the mic
+  $("kinds").querySelectorAll("button").forEach(b => b.onclick = () => {
+    kind = kind === b.dataset.k ? "" : b.dataset.k;
+    $("kinds").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.k === kind));
+    $("otherWrap").classList.toggle("on", kind === "other"); showWill(); height();
   });
 
-  function openGallery(s, start){
-    const imgs = results[s.id] || []; let i = start;
-    const bg = document.createElement("div"); bg.className = "galbg";
-    document.body.appendChild(bg);
-    const close = () => { bg.remove(); document.removeEventListener("keydown", key); };
-    const key = e => { if (e.key==="Escape") close(); if (e.key==="ArrowRight") step(1); if (e.key==="ArrowLeft") step(-1); };
-    const step = n => { i = (i + n + imgs.length) % imgs.length; draw(); };
-    function draw(){
-      const g = imgs[i];
-      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h3>${esc(s.name)}</h3><div style="font-size:13px;color:#5b6475">Photo ${i+1} of ${imgs.length} for “${esc(lastQ)}”</div></div><button class="galx" aria-label="Close">✕</button></div>
+  function search(topic){
+    if (topic) { $("q").value = topic; showWill(); }
+    const p = parts();
+    if (!p.what) { $("q").focus(); return; }
+    const q = p.full; lastQ = q; const me = ++run;
+    ROWS.forEach(r => {
+      // the museum archive only understands short searches, so it gets the subject without the picture-kind words
+      const sq = r.id === "wikimedia" ? p.subject : q;
+      $("st-"+r.id).textContent = "searching…";
+      $("b-"+r.id).innerHTML = '<div class="msg">⏳ Looking for photos…</div>';
+      fetch("/api/images?source="+r.id+"&q="+encodeURIComponent(sq)).then(x => x.json()).then(d => {
+        if (me !== run) return;
+        results[r.id] = d.images || [];
+        if (d.blocked) return note(r, "That search names a character owned by a company, so no photos are shown here.");
+        if (d.error === "slow_down") return note(r, "Lots of searches this hour. Please try again a little later.");
+        if (d.error === "not_allowed") return note(r, "This only works on Learn...Wow! pages.");
+        if (!d.found) return note(r, r.id === "wikimedia" ? "No museum photos for this one. Try the photos above, or See More on Google." : "No photos came back. Try different words, or See More on Google.");
+        $("st-"+r.id).textContent = r.note;
+        draw(r.id);
+      }).catch(() => { if (me === run) note(r, "Couldn't load photos. Please try again."); });
+    });
+  }
+  function note(r, m){ $("st-"+r.id).textContent = r.note; $("b-"+r.id).innerHTML = '<div class="msg">'+m+'</div>'; height(); }
+
+  function cells(list, where){
+    return '<div class="strip">' + list.map((g,i) => `<div class="cell" data-w="${where}" data-i="${i}"><img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span><button class="pin${pinned(g)?" on":""}" aria-label="Pin this photo" title="Pin to my board">📌</button></div>`).join("") + '</div>';
+  }
+  function hook(box, list, where){
+    box.querySelectorAll(".cell").forEach(c => {
+      const g = list[+c.dataset.i];
+      c.onclick = () => view(list, +c.dataset.i, where);
+      c.querySelector(".pin").onclick = e => { e.stopPropagation(); toggle(g); };
+    });
+  }
+  function draw(id){ const box = $("b-"+id); box.innerHTML = cells(results[id], id); hook(box, results[id], id); height(); }
+  function drawBoard(){
+    const box = $("board");
+    if (!pins.length) box.innerHTML = '<div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div>';
+    else { box.innerHTML = cells(pins, "board"); hook(box, pins, "board"); }
+    height();
+  }
+  function toggle(g){
+    if (pinned(g)) pins = pins.filter(p => key(p) !== key(g));
+    else { if (pins.length >= 12) { alertBoard(); return; } pins.push(Object.assign({q:lastQ}, g)); }
+    ROWS.forEach(r => { if (results[r.id].length) draw(r.id); });
+    drawBoard();
+  }
+  function alertBoard(){ const m = document.createElement("div"); m.className = "msg"; m.textContent = "Your board holds 12 photos. Unpin one to add another."; $("board").prepend(m); setTimeout(() => m.remove(), 3500); }
+
+  function view(list, start, where){
+    let i = start;
+    const bg = document.createElement("div"); bg.className = "galbg"; document.body.appendChild(bg);
+    const close = () => { bg.remove(); document.removeEventListener("keydown", k); };
+    const k = e => { if (e.key==="Escape") close(); if (e.key==="ArrowRight") step(1); if (e.key==="ArrowLeft") step(-1); };
+    const step = n => { if (!list.length) return close(); i = (i + n + list.length) % list.length; paint(); };
+    function paint(){
+      const g = list[i]; if (!g) return close();
+      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="board"?"My Reference Board":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
         <div class="big"><img src="${esc(g.full)}" alt="${esc(g.title)}" referrerpolicy="no-referrer" onerror="this.src='${esc(g.thumb)}'"></div>
         <div class="cap"><b>${esc(g.title)||"Untitled"}</b><br><small>From ${esc(g.source)}${g.credit?" · By "+esc(g.credit):""}${g.license?" · "+esc(g.license):""}</small></div>
-        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button><button data-all>All photos</button><a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a></div></div>`;
+        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button><button class="pinbig${pinned(g)?" on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button><a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a></div></div>`;
       bg.querySelector(".galx").onclick = close;
       bg.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step(+b.dataset.n));
-      bg.querySelector("[data-all]").onclick = close;
+      bg.querySelector(".pinbig").onclick = () => { toggle(g); if (where === "board") { list = pins; if (i >= list.length) i = list.length - 1; } paint(); };
     }
     bg.onclick = e => { if (e.target === bg) close(); };
-    document.addEventListener("keydown", key);
-    draw();
+    document.addEventListener("keydown", k);
+    paint();
   }
 
-  $("go").onclick = search;
-  $("q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
-  $("clr").onclick = () => { run++; SRC.forEach(s => { show(s.id, "Waiting for a search", "Photos show up here."); $("v-"+s.id).disabled = true; $("v-"+s.id).classList.remove("on"); }); };
+  function google(){
+    const q = parts().what ? parts().full : lastQ;
+    if (!q) { $("q").focus(); return; }
+    const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
+    window.open("https://www.google.com/search?udm=2&safe=active&q=" + encodeURIComponent(q), "_blank",
+      "popup=yes,noopener,noreferrer,resizable=yes,scrollbars=yes,width="+w+",height="+h+",left="+left+",top=80");
+  }
 
-  function height(){ try { parent.postMessage({imgTestHeight: document.documentElement.scrollHeight + 20}, "*"); } catch(e){} }
+  $("go").onclick = () => search();
+  $("gg").onclick = google;
+  ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") search(); }));
+  $("clrb").onclick = () => { pins = []; ROWS.forEach(r => { if (results[r.id].length) draw(r.id); }); drawBoard(); };
+
+  // Later: a tool on the same page can send its topic here, e.g. {lwPhotoTopic:"1957 Lionel train set"}
+  window.addEventListener("message", e => {
+    if (!/^https:\/\/([a-z0-9-]+\.)*(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/.test(e.origin)) return;
+    const d = e.data;
+    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) search(d.lwPhotoTopic.slice(0,80));
+  });
+
+  function height(){ try { parent.postMessage({lwPhotosHeight: document.documentElement.scrollHeight + 10}, "*"); } catch(e){} }
   window.addEventListener("load", height);
   new ResizeObserver(height).observe(document.body);
 })();

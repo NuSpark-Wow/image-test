@@ -280,6 +280,28 @@
   .btn{font-size:15px;font-weight:700;padding:11px 16px;border-radius:10px;border:0;cursor:pointer}
   #go{background:var(--gold);color:var(--navy)}
   #gg{background:var(--navy);color:#fff}
+  .made{background:linear-gradient(180deg,#fff8e8,#fff);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:16px}
+  .made .sh h3{font-size:17px}
+  .made .intro{font-size:14px;color:var(--ink);margin:4px 0 10px;line-height:1.45}
+  .styles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .styles button{border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  .styles button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  #mkgo{background:var(--gold);color:var(--navy)}
+  .madebox{margin-top:10px}
+  .madebox .wait{font-size:14px;color:var(--navy);padding:16px;background:#fff;border-radius:10px;border:1px dashed var(--gold);text-align:center}
+  .hg{display:inline-block;animation:hg 1.6s ease-in-out infinite}
+  @keyframes hg{0%{transform:rotate(0)}45%{transform:rotate(0)}55%{transform:rotate(180deg)}100%{transform:rotate(180deg)}}
+  .madeimg{position:relative;border-radius:12px;overflow:hidden;background:#111;cursor:pointer}
+  .madeimg img{width:100%;display:block;aspect-ratio:16/9;object-fit:contain}
+  .badge{position:absolute;left:8px;top:8px;background:rgba(18,49,102,.9);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px}
+  .madecap{font-size:14px;margin:8px 0;line-height:1.45}
+  .madebtns{display:flex;gap:8px;flex-wrap:wrap}
+  .madebtns button{font-size:13px;font-weight:700;padding:8px 12px;border-radius:9px;border:0;cursor:pointer;background:#e8ebf2;color:var(--ink)}
+  .madebtns button.on{background:var(--gold);color:var(--navy)}
+  .promptbox{display:none;margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.5;color:var(--ink)}
+  .promptbox.on{display:block}
+  .note{font-size:12px;color:var(--soft);margin-top:6px}
+  .divider{margin:6px 0 12px;font-size:15px;font-weight:800;color:var(--navy);border-top:1px solid var(--line);padding-top:12px}
   .more{margin-top:12px;background:#f7f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
   .more h4{margin:0 0 8px;font-size:14px;color:var(--navy)}
   .more h4 small{font-weight:400;color:var(--soft)}
@@ -333,6 +355,18 @@
     <p>Look up real photos and diagrams of anything in the tool above, and pin your favorites to keep them handy while you learn.</p>
   </div>
   <div class="in">
+    <div class="made">
+      <div class="sh"><h3>🎨 Made for This Page</h3><small>AI illustration</small></div>
+      <div class="intro">Get a custom picture made from what this page is about. Pick a style, then tap the button.</div>
+      <div class="styles" id="styles">
+        <button type="button" data-s="real" class="on">Realistic picture</button>
+        <button type="button" data-s="diagram">Labeled diagram</button>
+      </div>
+      <button class="btn" id="mkgo">Create a Picture for This Page</button>
+      <div class="madebox" id="madebox"></div>
+    </div>
+
+    <div class="divider">🔎 Or find real photos</div>
     <label for="q">What do you want to see?</label>
     <div class="ex">Example: Wright Flyer, 1957 Lionel train set, Apollo 11 command module, Hope Diamond</div>
     <input id="q" type="text" maxlength="80" autocomplete="off" style="width:100%;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px">
@@ -391,7 +425,7 @@
       <div id="board"><div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div></div>
     </div>
 
-    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. Tap any photo to see it bigger, with where it came from. Tap <b>📌</b> to pin it to your board. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. Tap any photo to see it bigger, with where it came from. Tap <b>📌</b> to pin it to your board. <b>Create a Picture for This Page</b> makes an AI illustration from this page's own words; diagram labels are made by AI, so give them a quick check. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
   </div>
 </div>
 
@@ -450,7 +484,7 @@
   function note(r, m){ $("st-"+r.id).textContent = r.note; $("b-"+r.id).innerHTML = '<div class="msg">'+m+'</div>'; height(); }
 
   function cells(list, where){
-    return '<div class="strip">' + list.map((g,i) => `<div class="cell" data-w="${where}" data-i="${i}"><img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span><button class="pin${pinned(g)?" on":""}" aria-label="Pin this photo" title="Pin to my board">📌</button></div>`).join("") + '</div>';
+    return '<div class="strip">' + list.map((g,i) => `<div class="cell" data-w="${where}" data-i="${i}"><img src="${g.thumb.startsWith("data:")?g.thumb:esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span><button class="pin${pinned(g)?" on":""}" aria-label="Pin this photo" title="Pin to my board">📌</button></div>`).join("") + '</div>';
   }
   function hook(box, list, where){
     box.querySelectorAll(".cell").forEach(c => {
@@ -482,10 +516,10 @@
     const step = n => { if (!list.length) return close(); i = (i + n + list.length) % list.length; paint(); };
     function paint(){
       const g = list[i]; if (!g) return close();
-      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="board"?"My Reference Board":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
-        <div class="big"><img src="${esc(g.full)}" alt="${esc(g.title)}" referrerpolicy="no-referrer" onerror="this.src='${esc(g.thumb)}'"></div>
+      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="board"?"My Reference Board":where==="made"?"Made for This Page":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
+        <div class="big"><img src="${g.full.startsWith("data:")?g.full:esc(g.full)}" alt="${esc(g.title)}" referrerpolicy="no-referrer"></div>
         <div class="cap"><b>${esc(g.title)||"Untitled"}</b><br><small>From ${esc(g.source)}${g.credit?" · By "+esc(g.credit):""}${g.license?" · "+esc(g.license):""}</small></div>
-        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button><button class="pinbig${pinned(g)?" on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button><a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a></div></div>`;
+        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button><button class="pinbig${pinned(g)?" on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button>${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a>`:""}</div></div>`;
       bg.querySelector(".galx").onclick = close;
       bg.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step(+b.dataset.n));
       bg.querySelector(".pinbig").onclick = () => { toggle(g); if (where === "board") { list = pins; if (i >= list.length) i = list.length - 1; } paint(); };
@@ -494,6 +528,61 @@
     document.addEventListener("keydown", k);
     paint();
   }
+
+  // ---------- Made for This Page ----------
+  let page = null, topic = "", pstyle = "real", made = null, making = false;
+  try { parent.postMessage({lwNeedPage: true}, "*"); } catch (e) {}
+  $("styles").querySelectorAll("button").forEach(b => b.onclick = () => {
+    pstyle = b.dataset.s; $("styles").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  });
+  function madeMsg(m){ $("madebox").innerHTML = '<div class="wait">'+m+'</div>'; height(); }
+  function makePicture(fresh){
+    if (making) return;
+    if (!page) return madeMsg("A picture for this page isn't available here yet. Try the real photos below.");
+    making = true; $("mkgo").disabled = true;
+    madeMsg('<span class="hg">⏳</span> Reading this page and creating your picture… this takes about 20 to 40 seconds.');
+    fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({title: page.title, url: page.url, text: page.text, topic, style: pstyle, fresh: !!fresh})})
+      .then(r => r.json()).then(d => {
+        making = false; $("mkgo").disabled = false;
+        if (d.error === "slow_down") return madeMsg("You've made a lot of pictures this hour. Please try again a little later.");
+        if (d.error === "not_set_up") return madeMsg("Pictures for this page aren't switched on yet.");
+        if (d.error === "declined") return madeMsg("There isn't a good picture to make for this page. Try the real photos below.");
+        if (!d.src) return madeMsg("The picture couldn't be made this time. Please try again.");
+        made = {thumb: d.src, full: d.src, title: d.caption || "Made for this page", source: "AI illustration", credit: "", license: "", link: "", prompt: d.prompt, q: page.title};
+        showMade();
+        if (!d.saved && d.key) shrinkAndSave(d.src, d.key);
+      }).catch(() => { making = false; $("mkgo").disabled = false; madeMsg("The picture couldn't be made this time. Please try again."); });
+  }
+  function showMade(){
+    const g = made;
+    $("madebox").innerHTML = `<div class="madeimg" id="mimg"><img src="${g.full}" alt="${esc(g.title)}"><span class="badge">🎨 AI illustration</span></div>
+      <div class="madecap">${esc(g.title)}</div>
+      <div class="madebtns"><button id="mpin" class="${pinned(g)?"on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button><button id="mprm">📝 See the prompt</button><button id="mnew">🔄 Make a new one</button></div>
+      <div class="promptbox" id="mbox"><b>The prompt the AI used:</b><br><span id="mtxt">${esc(g.prompt||"")}</span><div style="margin-top:8px"><button class="btn clr" id="mcopy">Copy prompt</button></div></div>
+      <div class="note">Made by AI from this page's words, so it's an illustration, not a real photo.${pstyle==="diagram"?" Labels are written by AI; give them a quick check.":""}</div>`;
+    $("mimg").onclick = () => view([g], 0, "made");
+    $("mpin").onclick = () => { toggle(g); showMade(); };
+    $("mprm").onclick = () => $("mbox").classList.toggle("on");
+    $("mcopy").onclick = () => { try { navigator.clipboard.writeText(g.prompt || ""); $("mcopy").textContent = "Copied!"; } catch (e) {} };
+    $("mnew").onclick = () => makePicture(true);
+    height();
+  }
+  // shrink a new picture to a small JPEG so it can be saved for the next visitor
+  function shrinkAndSave(src, key){
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const w = Math.min(1280, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(im, 0, 0, w, h);
+        let q = 0.82, out = c.toDataURL("image/jpeg", q);
+        while (out.length > 900000 && q > 0.4) { q -= 0.12; out = c.toDataURL("image/jpeg", q); }
+        fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({mode:"save", key, src: out})}).catch(() => {});
+      } catch (e) {}
+    };
+    im.src = src;
+  }
+  $("mkgo").onclick = () => makePicture(false);
 
   function google(){
     const q = parts().what ? parts().full : lastQ;
@@ -512,7 +601,11 @@
   window.addEventListener("message", e => {
     if (!/^https:\/\/([a-z0-9-]+\.)*(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/.test(e.origin)) return;
     const d = e.data;
-    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) search(d.lwPhotoTopic.slice(0,80));
+    if (d && d.lwPageCopy && typeof d.lwPageCopy === "object") {
+      const pc = d.lwPageCopy;
+      page = { title: String(pc.title || "").slice(0, 200), url: String(pc.url || "").slice(0, 300), text: String(pc.text || "").slice(0, 4000) };
+    }
+    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) { topic = d.lwPhotoTopic.slice(0,80); search(topic); }
   });
 
   function height(){ try { parent.postMessage({lwPhotosHeight: document.documentElement.scrollHeight + 10}, "*"); } catch(e){} }

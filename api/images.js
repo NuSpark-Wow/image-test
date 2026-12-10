@@ -1,6 +1,6 @@
-// Image Search Test — one search, four photo sources side by side, so Paul can compare them.
-// GET /api/images?source=wikimedia|openverse|brave|serper&q=...
-// Keys in Vercel: BRAVE_API_KEY (Brave), SERPER_API_KEY (Serper). Wikimedia and Openverse need no key.
+// See the Real Thing — the photo widget that sits under each Learn...Wow! tool.
+// GET /api/images?source=wikimedia|brave&q=...
+// Keys in Vercel: BRAVE_API_KEY (Brave). Wikimedia needs no key.
 // Brave's terms say results can't be stored, so nothing here is saved; every search is live.
 // Characters owned by companies (Thomas, Disney, Marvel and the like) are never shown.
 
@@ -36,37 +36,25 @@ async function wikimedia(q) {
   }).filter(x => https(x.thumb) && https(x.full) && https(x.link));
 }
 
-async function openverse(q) {
-  const d = await getJSON("https://api.openverse.org/v1/images/?page_size=20&mature=false&q=" + encodeURIComponent(q), { headers: { "User-Agent": UA } });
-  return (d.results || []).map(x => pic(x.thumbnail, x.url, x.title, x.source || x.provider, x.foreign_landing_url, x.creator,
-    x.license ? ("CC " + String(x.license).toUpperCase() + (x.license_version ? " " + x.license_version : "")).replace("CC CC0", "CC0").replace("CC PDM", "Public domain") : ""))
-    .filter(x => https(x.thumb) && https(x.full) && https(x.link));
-}
-
 async function brave(q) {
   if (!process.env.BRAVE_API_KEY) return { reason: "no_key" };
   const d = await getJSON("https://api.search.brave.com/res/v1/images/search?count=40&safesearch=strict&q=" + encodeURIComponent(q), {
     headers: { "Accept": "application/json", "X-Subscription-Token": process.env.BRAVE_API_KEY }
   });
-  return onePerSite((d.results || []).map(x => pic(x.thumbnail && x.thumbnail.src, x.properties && x.properties.url, x.title,
-    x.source || host(x.url), x.url, "", ""))
+  const seen = new Set();
+  return onePerSite((d.results || [])
+    .filter(x => { // skip the same picture posted on several websites (same file name, or same size and same title start)
+      const p = x.properties || {}, file = String(p.url || "").split("?")[0].split("/").pop().toLowerCase().replace(/[-_](\d{2,4}x\d{2,4}|scaled|large|medium|small)(?=\.)/g, "");
+      const shape = (p.width && p.height ? p.width + "x" + p.height : "") + "|" + clean(x.title).toLowerCase().split(" ").slice(0, 3).join(" ");
+      if ((file && seen.has(file)) || (p.width && seen.has(shape))) return false;
+      if (file) seen.add(file); if (p.width) seen.add(shape); return true;
+    })
+    .map(x => pic(x.thumbnail && x.thumbnail.src, x.properties && x.properties.url, x.title, x.source || host(x.url), x.url, "", ""))
     .filter(x => https(x.thumb) && https(x.full) && https(x.link))
     .filter(x => !JUNK.test(x.title + " " + x.link + " " + x.full)));
 }
 
-async function serper(q) {
-  if (!process.env.SERPER_API_KEY) return { reason: "no_key" };
-  const d = await getJSON("https://google.serper.dev/images", {
-    method: "POST",
-    headers: { "X-API-KEY": process.env.SERPER_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ q, num: 40, safe: "active" })
-  });
-  return onePerSite((d.images || []).map(x => pic(x.thumbnailUrl, x.imageUrl, x.title, x.source || x.domain || host(x.link), x.link, "", ""))
-    .filter(x => https(x.thumb) && https(x.full) && https(x.link))
-    .filter(x => !JUNK.test(x.title + " " + x.link + " " + x.full)));
-}
-
-const SOURCES = { wikimedia, openverse, brave, serper };
+const SOURCES = { wikimedia, brave };
 
 function limited(req) {
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "x";
@@ -74,7 +62,7 @@ function limited(req) {
   const list = (hits.get(ip) || []).filter(t => now - t < hr);
   list.push(now); hits.set(ip, list);
   if (hits.size > 5000) hits.clear();
-  return list.length > 200; // 4 sources per search, so about 50 searches an hour per person
+  return list.length > 80; // 2 sources per search, so about 40 searches an hour per person
 }
 
 module.exports = async (req, res) => {
@@ -119,5 +107,5 @@ function allowedRequest(req) {
 function blockRequest(res) {
   res.statusCode = 403;
   res.setHeader("content-type", "application/json");
-  res.end(JSON.stringify({ error: "not_allowed", message: "This page only works on NuSpark websites." }));
+  res.end(JSON.stringify({ error: "not_allowed", message: "This only works on NuSpark websites." }));
 }

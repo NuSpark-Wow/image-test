@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+/* ===== LearnWow add-on: mic stays on until you send + Erase / Clear under each box ===== */
+(function(){
+  /* ---------- 1. MIC STAYS ON ---------- */
+  var Native = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var active = [];
+  var starter = null;
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  function mkRes(t, fin, c){ var r = [{ transcript: t, confidence: c || 0.9 }]; r.isFinal = fin; r.item = function(i){ return this[i]; }; return r; }
+  function spaced(list){ for (var i = 1; i < list.length; i++) { var t = list[i][0].transcript; if (t && !/^\s/.test(t)) list[i] = mkRes(" " + t, list[i].isFinal, list[i][0].confidence); } return list; }
+  function LWRec(){
+    this._et = document.createElement("span");
+    this.lang = ""; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1; this.grammars = null;
+    var ev = ["result","end","error","start","audiostart","audioend","soundstart","soundend","speechstart","speechend","nomatch"];
+    for (var i = 0; i < ev.length; i++) this["on" + ev[i]] = null;
+    this._on = false;
+  }
+  LWRec.prototype.addEventListener = function(t, f, o){ this._et.addEventListener(t, f, o); };
+  LWRec.prototype.removeEventListener = function(t, f, o){ this._et.removeEventListener(t, f, o); };
+  LWRec.prototype.dispatchEvent = function(e){ return this._et.dispatchEvent(e); };
+  LWRec.prototype._emit = function(type, props){
+    var e = new Event(type);
+    if (props) for (var k in props) { try { Object.defineProperty(e, k, { value: props[k] }); } catch(x){} }
+    var h = this["on" + type];
+    if (typeof h === "function") { try { h.call(this, e); } catch(x){ setTimeout(function(){ throw x; }); } }
+    this._et.dispatchEvent(e);
+  };
+  LWRec.prototype.start = function(){
+    if (this._on) throw new Error("Already listening");
+    this._on = true; this._stopping = false; this._muted = false; this._fatal = false;
+    this._done = []; this._cur = []; this._t0 = Date.now();
+    this._starter = (starter && Date.now() - starter.t < 1500) ? starter.el : null;
+    active.push(this);
+    try { this._seg(true); }
+    catch(e){ this._on = false; active.splice(active.indexOf(this), 1); throw e; }
+  };
+  LWRec.prototype._seg = function(first){
+    var self = this, n = new Native();
+    this._n = n;
+    n.lang = this.lang || "en-US";
+    n.continuous = !isAndroid;
+    n.interimResults = !!this.interimResults;
+    n.maxAlternatives = this.maxAlternatives || 1;
+    if (first) {
+      n.onstart = function(){ if (self._n === n) self._emit("start"); };
+      n.onaudiostart = function(){ if (self._n === n) self._emit("audiostart"); };
+    }
+    n.onresult = function(e){
+      if (self._n !== n || self._muted) return;
+      var cur = [];
+      for (var i = 0; i < e.results.length; i++) { var r = e.results[i]; cur.push(mkRes(r[0].transcript, r.isFinal, r[0].confidence)); }
+      self._cur = cur;
+      self._emit("result", { results: spaced(self._done.concat(cur)), resultIndex: self._done.length + (e.resultIndex || 0), emma: null, interpretation: null });
+    };
+    n.onerror = function(e){
+      if (self._n !== n) return;
+      var err = e.error;
+      if (err === "no-speech" || err === "aborted") return;   // quiet pause: just keep listening
+      self._fatal = true;
+      self._emit("error", { error: err, message: e.message || "" });
+    };
+    n.onend = function(){
+      if (self._n !== n) return;
+      for (var i = 0; i < self._cur.length; i++) { var r = self._cur[i]; if (r[0].transcript.trim()) self._done.push(mkRes(r[0].transcript, true, r[0].confidence)); }
+      self._cur = [];
+      if (!self._stopping && !self._fatal && !document.hidden && Date.now() - self._t0 < 300000) {
+        setTimeout(function(){
+          if (self._stopping || !self._on) return self._finish();
+          try { self._seg(false); } catch(x){ self._finish(); }
+        }, 60);
+        return;
+      }
+      self._finish();
+    };
+    n.start();
+  };
+  LWRec.prototype._finish = function(){
+    if (!this._on) return;
+    this._on = false; this._n = null;
+    var i = active.indexOf(this); if (i >= 0) active.splice(i, 1);
+    this._emit("end");
+  };
+  LWRec.prototype.stop = function(){
+    if (!this._on) return;
+    var self = this; this._stopping = true;
+    try { if (this._n) this._n.stop(); else this._finish(); } catch(e){ this._finish(); }
+    setTimeout(function(){ self._finish(); }, 2500);
+  };
+  LWRec.prototype.abort = function(){
+    if (!this._on) return;
+    var self = this; this._stopping = true; this._muted = true;
+    try { if (this._n) this._n.abort(); } catch(e){}
+    setTimeout(function(){ self._finish(); }, 800);
+  };
+  if (Native) { window.SpeechRecognition = LWRec; window.webkitSpeechRecognition = LWRec; }
+
+  function micLike(el, r){
+    if (r._starter && (r._starter === el || r._starter.contains(el) || el.contains(r._starter))) return true;
+    var s = (el.id || "") + " " + (typeof el.className === "string" ? el.className : "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.textContent || "");
+    return /mic|🎤|👂|⏹|■/i.test(s);
+  }
+  // Clicking Ask / Send / Go (or any other button) turns the mic off; the mic button itself still toggles it.
+  document.addEventListener("click", function(e){
+    var b = e.target && e.target.closest && e.target.closest("button, [role=button], a, input[type=submit], input[type=button], .btn");
+    if (!b) return;
+    if (!active.length) { starter = { el: b, t: Date.now() }; return; }
+    active.slice().forEach(function(r){ if (!micLike(b, r)) r.abort(); });
+  }, true);
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Enter" || !active.length) return;
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || (t.tagName === "TEXTAREA" && !e.shiftKey))) active.slice().forEach(function(r){ r.abort(); });
+  }, true);
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) active.slice().forEach(function(r){ r.stop(); }); });
+
+  /* ---------- 2. ERASE / CLEAR UNDER EACH BOX ---------- */
+  var FIELD = "textarea, input:not([type]), input[type=text], input[type=search], input[type=email], input[type=url], input[type=tel]";
+  var css = ".lw-eb-bar{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:6px 0 2px!important;padding:0!important;width:auto!important;background:none!important;border:0!important;box-shadow:none!important}" +
+    ".lw-eb-bar.lw-eb-off{display:none!important}" +
+    ".lw-eb-bar.lw-eb-full{flex:0 0 100%!important;grid-column:1/-1!important;max-width:100%!important}" +
+    ".lw-eb-bar button.lw-eb{all:unset;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:30px!important;padding:4px 13px!important;border-radius:999px!important;border:1px solid rgba(128,128,128,.55)!important;background:rgba(128,128,128,.14)!important;color:inherit!important;font-family:inherit!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;cursor:pointer!important;opacity:.9!important;-webkit-tap-highlight-color:transparent!important;user-select:none!important;-webkit-user-select:none!important;width:auto!important;height:auto!important;margin:0!important;text-transform:none!important;letter-spacing:normal!important}" +
+    ".lw-eb-bar button.lw-eb:hover{opacity:1!important;background:rgba(128,128,128,.24)!important}" +
+    ".lw-eb-bar button.lw-eb:active{transform:scale(.96)!important}";
+  var bars = [];
+  function saveSel(f){ try { f._lwSel = { s: f.selectionStart, e: f.selectionEnd, v: f.value }; } catch(x){} }
+  function visible(el){ return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+  function rowBox(el){
+    var cs = getComputedStyle(el);
+    if (/grid/.test(cs.display)) return cs.gridTemplateColumns.trim().split(/\s+/).length > 1;
+    return /flex/.test(cs.display) && !/column/.test(cs.flexDirection);
+  }
+  function fire(f){
+    try { f.dispatchEvent(new Event("input", { bubbles: true })); } catch(x){}
+    try { f.dispatchEvent(new Event("change", { bubbles: true })); } catch(x){}
+  }
+  function pickTarget(bar){
+    var list = bar._targets.filter(function(f){ return f.isConnected; });
+    var best = null;
+    list.forEach(function(f){ if (f._lwTouched && (!best || f._lwTouched > best._lwTouched)) best = f; });
+    if (best) return best;
+    for (var i = list.length - 1; i >= 0; i--) if (list[i].value) return list[i];
+    return list[0];
+  }
+  function eraseWord(f){
+    if (f.readOnly || f.disabled) return;
+    var v = f.value, s, e, sel = f._lwSel;
+    if (sel && sel.v === v && sel.s != null) { s = Math.min(sel.s, v.length); e = Math.min(sel.e, v.length); }
+    else { s = e = v.length; }
+    if (s === e) {
+      var p = s, a = p, b = p;
+      while (a > 0 && !/\s/.test(v[a - 1])) a--;
+      while (b < v.length && !/\s/.test(v[b])) b++;
+      if (a === b) {                       // cursor sits in a space: take the word before it
+        b = p; while (b > 0 && /\s/.test(v[b - 1])) b--;
+        a = b; while (a > 0 && !/\s/.test(v[a - 1])) a--;
+        if (a === b) return;
+      }
+      s = a; e = b;
+    }
+    var left = v.slice(0, s), right = v.slice(e);
+    if (/\s$/.test(left) && /^\s/.test(right)) right = right.replace(/^[ \t]+/, "");
+    else if (!left.trim()) right = right.replace(/^[ \t]+/, "");
+    if (!right.trim()) left = left.replace(/[ \t]+$/, "");
+    f.value = left + right;
+    var pos = left.length;
+    try { if (document.activeElement === f) f.setSelectionRange(pos, pos); } catch(x){}
+    f._lwSel = { s: pos, e: pos, v: f.value };
+    fire(f);
+  }
+  function clearField(f){
+    if (f.readOnly || f.disabled) return;
+    f.value = ""; f._lwSel = { s: 0, e: 0, v: "" };
+    fire(f);
+  }
+  function makeBar(anchor){
+    var bar = document.createElement("div");
+    bar.className = "lw-eb-bar"; bar.setAttribute("data-lw-eb", "1"); bar._targets = [];
+    bar.innerHTML = '<button type="button" class="lw-eb" data-act="erase" aria-label="Erase the word you picked, or the last word">⌫ Erase</button><button type="button" class="lw-eb" data-act="clear" aria-label="Clear the whole box">✕ Clear</button>';
+    bar.addEventListener("mousedown", function(e){ e.preventDefault(); });
+    bar.addEventListener("click", function(e){
+      var b = e.target.closest("button.lw-eb"); if (!b) return;
+      e.preventDefault();
+      var f = pickTarget(bar); if (!f) return;
+      if (b.getAttribute("data-act") === "clear") clearField(f); else eraseWord(f);
+    });
+    anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    if (anchor.parentElement && rowBox(anchor.parentElement)) bar.classList.add("lw-eb-full");
+    bar._anchor = anchor;
+    bars.push(bar);
+    return bar;
+  }
+  var waiting = [];
+  function sideBySide(node, parent){
+    var r = node.getBoundingClientRect();
+    if (!r.height) return false;
+    for (var i = 0; i < parent.children.length; i++) {
+      var c = parent.children[i];
+      if (c === node || c.hasAttribute("data-lw-eb")) continue;
+      var cr = c.getBoundingClientRect();
+      if (!cr.width || !cr.height) continue;
+      if (Math.min(r.bottom, cr.bottom) - Math.max(r.top, cr.top) > Math.min(r.height, cr.height) * 0.5) return true;
+    }
+    return false;
+  }
+  function attach(f){
+    if (f._lwEb || f.closest("[data-lw-eb]") || f.closest("[data-no-erase]")) return;
+    if (f.type === "hidden" || !f.parentNode) return;
+    var ml = parseInt(f.getAttribute("maxlength"), 10);
+    if (ml && ml <= 4) return;                 // puzzle squares and tiny answer cells stay clean
+    f._lwEb = true;
+    ["select", "keyup", "mouseup", "touchend", "focus", "input"].forEach(function(ev){
+      f.addEventListener(ev, function(){ f._lwTouched = Date.now(); setTimeout(function(){ saveSel(f); }, 0); });
+    });
+    f.addEventListener("blur", function(){ saveSel(f); });
+    waiting.push(f);
+  }
+  function place(f){
+    var anchor = f, up = 0;
+    while (up < 3 && anchor.parentElement && anchor.parentElement !== document.body && rowBox(anchor.parentElement) && sideBySide(anchor, anchor.parentElement)) { anchor = anchor.parentElement; up++; }
+    var bar = null;
+    for (var i = 0; i < bars.length; i++) if (bars[i]._anchor === anchor && bars[i].isConnected) { bar = bars[i]; break; }
+    if (!bar) bar = makeBar(anchor);
+    bar._targets.push(f);
+  }
+  function scan(root){
+    if (!root || !root.querySelectorAll) return;
+    if (root.matches && root.matches(FIELD)) attach(root);
+    var list = root.querySelectorAll(FIELD);
+    for (var i = 0; i < list.length; i++) attach(list[i]);
+  }
+  function sync(){
+    for (var w = waiting.length - 1; w >= 0; w--) {
+      var f = waiting[w];
+      if (!f.isConnected) { waiting.splice(w, 1); continue; }
+      if (visible(f)) { waiting.splice(w, 1); if (f.offsetWidth >= 70) place(f); }
+    }
+    for (var i = bars.length - 1; i >= 0; i--) {
+      var bar = bars[i], live = bar._targets.filter(function(f){ return f.isConnected; });
+      if (!live.length || !bar.isConnected) { if (bar.parentNode) bar.parentNode.removeChild(bar); bars.splice(i, 1); continue; }
+      var show = live.some(function(f){ return visible(f) && !f.readOnly && !f.disabled; });
+      bar.classList.toggle("lw-eb-off", !show);
+    }
+  }
+  function init(){
+    var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+    scan(document.body); sync();
+    var pending = false;
+    new MutationObserver(function(muts){
+      var hit = false;
+      for (var i = 0; i < muts.length && !hit; i++) for (var j = 0; j < muts[i].addedNodes.length; j++) { var n = muts[i].addedNodes[j]; if (n.nodeType === 1 && !n.hasAttribute("data-lw-eb")) { hit = true; break; } }
+      if (!hit || pending) return;
+      pending = true;
+      requestAnimationFrame(function(){ pending = false; scan(document.body); sync(); });
+    }).observe(document.body, { childList: true, subtree: true });
+    setInterval(sync, 600);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>See the Real Thing</title>
+<style>
+  :root{--navy:#123166;--gold:#F2B33D;--ivory:#fffdf7;--ink:#1d2433;--line:#d9dce6;--soft:#5b6475}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:transparent}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+  .w{max-width:1400px;margin:0 auto;background:#fff;border:2px solid var(--gold);border-radius:16px;overflow:hidden}
+  .top{background:var(--navy);color:#fff;padding:14px 18px}
+  .top h2{margin:0;font-size:22px}
+  .top p{margin:3px 0 0;font-size:14px;opacity:.9;line-height:1.4}
+  .in{padding:14px 18px 18px}
+  label{font-weight:700;color:var(--navy);display:block}
+  .ex{font-size:13px;color:var(--soft);margin:2px 0 6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row input{flex:1 1 240px;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px}
+  .btn{font-size:15px;font-weight:700;padding:11px 16px;border-radius:10px;border:0;cursor:pointer}
+  #go{background:var(--gold);color:var(--navy)}
+  #gg{background:var(--navy);color:#fff}
+  .made{background:linear-gradient(180deg,#fff8e8,#fff);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:16px}
+  .made .sh h3{font-size:17px}
+  .made .intro{font-size:14px;color:var(--ink);margin:4px 0 10px;line-height:1.45}
+  .styles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .styles button{border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  .styles button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  #mkgo{background:var(--gold);color:var(--navy)}
+  .madebox{margin-top:10px}
+  .madebox .wait{font-size:14px;color:var(--navy);padding:16px;background:#fff;border-radius:10px;border:1px dashed var(--gold);text-align:center}
+  .hg{display:inline-block;animation:hg 1.6s ease-in-out infinite}
+  @keyframes hg{0%{transform:rotate(0)}45%{transform:rotate(0)}55%{transform:rotate(180deg)}100%{transform:rotate(180deg)}}
+  .madeimg{position:relative;border-radius:12px;overflow:hidden;background:#111;cursor:pointer}
+  .madeimg img{width:100%;display:block;aspect-ratio:16/9;object-fit:contain}
+  .badge{position:absolute;left:8px;top:8px;background:rgba(18,49,102,.9);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px}
+  .madecap{font-size:14px;margin:8px 0;line-height:1.45}
+  .madebtns{display:flex;gap:8px;flex-wrap:wrap}
+  .madebtns button{font-size:13px;font-weight:700;padding:8px 12px;border-radius:9px;border:0;cursor:pointer;background:#e8ebf2;color:var(--ink)}
+  .madebtns button.on{background:var(--gold);color:var(--navy)}
+  .promptbox{display:none;margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.5;color:var(--ink)}
+  .promptbox.on{display:block}
+  .note{font-size:12px;color:var(--soft);margin-top:6px}
+  .divider{margin:6px 0 12px;font-size:15px;font-weight:800;color:var(--navy);border-top:1px solid var(--line);padding-top:12px}
+  .more{margin-top:12px;background:#f7f8fb;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .more h4{margin:0 0 8px;font-size:14px;color:var(--navy)}
+  .more h4 small{font-weight:400;color:var(--soft)}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (max-width:760px){.grid3{grid-template-columns:1fr}}
+  .f label{font-size:13px}
+  .f .ex{font-size:12px;margin:1px 0 4px}
+  .f input{width:100%;font-size:15px;padding:9px 10px;border:2px solid var(--line);border-radius:8px}
+  .kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .kinds button{border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .kinds button.on{background:var(--gold);border-color:var(--gold)}
+  #otherWrap{display:none;margin-top:8px}
+  #otherWrap.on{display:block}
+  .will{margin-top:12px;font-size:14px;color:var(--navy);background:#fff8e8;border:1px solid var(--gold);border-radius:10px;padding:8px 12px}
+  .will b{font-weight:800}
+  .sec{margin-top:16px}
+  .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .sh h3{margin:0;font-size:16px;color:var(--navy)}
+  .sh small{color:var(--soft);font-size:12px}
+  .strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:8px}
+  @media (max-width:900px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .cell{position:relative;border:0;padding:0;background:#eef0f5;border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;display:flex;flex-direction:column}
+  .cell img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#e3e6ee}
+  .cell span{font-size:11px;padding:4px 6px;color:#3b4456;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pin{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:15px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .pin.on{background:var(--gold)}
+  .msg{font-size:14px;color:var(--soft);padding:10px 2px;line-height:1.45}
+  .board{margin-top:18px;background:#f7f8fb;border:2px dashed var(--gold);border-radius:12px;padding:12px}
+  .board .strip{grid-template-columns:repeat(6,minmax(0,1fr))}
+  @media (max-width:900px){.board .strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .clr{background:#e8ebf2;color:var(--ink);font-size:13px;padding:6px 12px}
+  .help{margin-top:14px;font-size:13px;color:var(--soft);line-height:1.5}
+  .galbg{position:fixed;inset:0;z-index:9000;background:rgba(10,18,34,.86);display:flex;align-items:center;justify-content:center;padding:10px}
+  .galbox{background:var(--ivory);width:min(900px,100%);max-height:96vh;overflow:auto;border-radius:16px;border:3px solid var(--gold);padding:12px}
+  .galhd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .galhd h4{margin:0;color:var(--navy);font-size:16px}
+  .galx{border:0;background:var(--navy);color:#fff;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;flex:none}
+  .big img{width:100%;max-height:58vh;object-fit:contain;background:#111;border-radius:10px;display:block;margin-top:8px}
+  .cap{font-size:14px;margin:8px 0;line-height:1.45}
+  .cap small{color:var(--soft)}
+  .nav{display:flex;gap:8px;flex-wrap:wrap}
+  .nav button,.nav a{font-size:14px;font-weight:700;padding:9px 13px;border-radius:10px;border:0;cursor:pointer;background:#e8ebf2;color:var(--ink);text-decoration:none}
+  .nav a{background:var(--navy);color:#fff}
+  .nav .pinbig.on{background:var(--gold);color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top">
+    <h2>📷 See the Real Thing</h2>
+    <p>Look up real photos and diagrams of anything in the tool above, and pin your favorites to keep them handy while you learn.</p>
+  </div>
+  <div class="in">
+    <div class="made">
+      <div class="sh"><h3>🎨 Made for This Page</h3><small>AI illustration</small></div>
+      <div class="intro">Get a custom picture made from what this page is about. Pick a style, then tap the button.</div>
+      <div class="styles" id="styles">
+        <button type="button" data-s="real" class="on">Realistic picture</button>
+        <button type="button" data-s="diagram">Labeled diagram</button>
+      </div>
+      <button class="btn" id="mkgo">Create a Picture for This Page</button>
+      <div class="madebox" id="madebox"></div>
+    </div>
+
+    <div class="divider">🔎 Or find real photos</div>
+    <label for="q">What do you want to see?</label>
+    <div class="ex">Example: Wright Flyer, 1957 Lionel train set, Apollo 11 command module, Hope Diamond</div>
+    <input id="q" type="text" maxlength="80" autocomplete="off" style="width:100%;font-size:17px;padding:11px 12px;border:2px solid var(--line);border-radius:10px">
+
+    <div class="more">
+      <h4>More details <small>(optional, skip any of these)</small></h4>
+      <div class="grid3">
+        <div class="f">
+          <label for="fYear">Year or era</label>
+          <div class="ex">Example: 1957, 1960s, ancient Rome</div>
+          <input id="fYear" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <div class="f">
+          <label for="fWho">Maker, person or place</label>
+          <div class="ex">Example: Lionel, Smithsonian, Kitty Hawk</div>
+          <input id="fWho" type="text" maxlength="50" autocomplete="off">
+        </div>
+        <div class="f">
+          <label for="fMore">Anything else to add?</label>
+          <div class="ex">Example: pink, original box, side view</div>
+          <input id="fMore" type="text" maxlength="60" autocomplete="off">
+        </div>
+      </div>
+      <div class="f" style="margin-top:10px">
+        <label>Kind of picture (tap one)</label>
+        <div class="kinds" id="kinds">
+          <button type="button" data-k="photo">Real photo</button>
+          <button type="button" data-k="museum display">Museum display</button>
+          <button type="button" data-k="cutaway diagram">Diagram or cutaway</button>
+          <button type="button" data-k="vintage advertisement catalog">Old ad or catalog</button>
+          <button type="button" data-k="inside view">Inside view</button>
+          <button type="button" data-k="close up detail">Close-up detail</button>
+          <button type="button" data-k="other">Other</button>
+        </div>
+        <div id="otherWrap"><label for="fOther">What kind of picture?</label><div class="ex">Example: blueprint, map, before and after</div><input id="fOther" type="text" maxlength="40" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <div class="will" id="will">Searching for: <b>type what you want to see</b></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="go">Show Photos</button>
+      <button class="btn" id="gg">See More on Google ↗</button>
+    </div>
+
+    <div class="sec">
+      <div class="sh"><h3>📸 Photos and Diagrams</h3><small id="st-brave">from around the web</small></div>
+      <div id="b-brave"><div class="msg">Search above and real photos show up here.</div></div>
+    </div>
+    <div class="sec">
+      <div class="sh"><h3>🏛️ Museum and History Photos</h3><small id="st-wikimedia">from Wikimedia Commons</small></div>
+      <div id="b-wikimedia"><div class="msg">Photos from museums and public archives show up here.</div></div>
+    </div>
+
+    <div class="board">
+      <div class="sh"><h3>📌 My Reference Board</h3><button class="btn clr" id="clrb">Clear board</button></div>
+      <div id="board"><div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div></div>
+    </div>
+
+    <div class="help"><b>How it works:</b> type what you want to see and tap <b>Show Photos</b>. Tap any photo to see it bigger, with where it came from. Tap <b>📌</b> to pin it to your board. <b>Create a Picture for This Page</b> makes an AI illustration from this page's own words; diagram labels are made by AI, so give them a quick check. Add a year, a maker or place, or a kind of picture to get more exact photos; the yellow line shows exactly what will be searched. <b>See More on Google</b> opens Google Images in a small window, so this page stays open.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ROWS = [{id:"brave", label:"Photos and Diagrams", note:"from around the web"}, {id:"wikimedia", label:"Museum and History Photos", note:"from Wikimedia Commons"}];
+  const results = {brave:[], wikimedia:[]};
+  let pins = [], lastQ = "", run = 0;
+  const key = g => g.full;
+  const pinned = g => pins.some(p => key(p) === key(g));
+
+  // Put the visitor's own words together, in a natural order. Nothing is guessed or changed.
+  let kind = "";
+  const val = id => $(id).value.replace(/\s+/g, " ").trim();
+  function parts(){
+    const what = val("q");
+    const low = what.toLowerCase();
+    const add = t => t && !low.includes(t.toLowerCase()) ? t : "";
+    const k = kind === "other" ? val("fOther") : kind;
+    const subject = [add(val("fYear")), add(val("fWho")), what, add(val("fMore"))].filter(Boolean).join(" ");
+    return { what, subject, full: [subject, k && !subject.toLowerCase().includes(k.toLowerCase()) ? k : ""].filter(Boolean).join(" ") };
+  }
+  function showWill(){ const p = parts(); $("will").innerHTML = "Searching for: <b>" + (p.what ? esc(p.full) : "type what you want to see") + "</b>"; }
+  ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("input", showWill));
+  document.addEventListener("click", () => setTimeout(showWill, 0)); // keeps the line right after Erase, Clear or the mic
+  $("kinds").querySelectorAll("button").forEach(b => b.onclick = () => {
+    kind = kind === b.dataset.k ? "" : b.dataset.k;
+    $("kinds").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.k === kind));
+    $("otherWrap").classList.toggle("on", kind === "other"); showWill(); height();
+  });
+
+  function search(topic){
+    if (topic) { $("q").value = topic; showWill(); }
+    const p = parts();
+    if (!p.what) { $("q").focus(); return; }
+    const q = p.full; lastQ = q; const me = ++run;
+    ROWS.forEach(r => {
+      // the museum archive only understands short searches, so it gets the subject without the picture-kind words
+      const sq = r.id === "wikimedia" ? p.subject : q;
+      $("st-"+r.id).textContent = "searching…";
+      $("b-"+r.id).innerHTML = '<div class="msg">⏳ Looking for photos…</div>';
+      fetch("/api/images?source="+r.id+"&q="+encodeURIComponent(sq)).then(x => x.json()).then(d => {
+        if (me !== run) return;
+        results[r.id] = d.images || [];
+        if (d.blocked) return note(r, "That search names a character owned by a company, so no photos are shown here.");
+        if (d.error === "slow_down") return note(r, "Lots of searches this hour. Please try again a little later.");
+        if (d.error === "not_allowed") return note(r, "This only works on Learn...Wow! pages.");
+        if (!d.found) return note(r, r.id === "wikimedia" ? "No museum photos for this one. Try the photos above, or See More on Google." : "No photos came back. Try different words, or See More on Google.");
+        $("st-"+r.id).textContent = r.note;
+        draw(r.id);
+      }).catch(() => { if (me === run) note(r, "Couldn't load photos. Please try again."); });
+    });
+  }
+  function note(r, m){ $("st-"+r.id).textContent = r.note; $("b-"+r.id).innerHTML = '<div class="msg">'+m+'</div>'; height(); }
+
+  function cells(list, where){
+    return '<div class="strip">' + list.map((g,i) => `<div class="cell" data-w="${where}" data-i="${i}"><img src="${g.thumb.startsWith("data:")?g.thumb:esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><span>${esc(g.source)}</span><button class="pin${pinned(g)?" on":""}" aria-label="Pin this photo" title="Pin to my board">📌</button></div>`).join("") + '</div>';
+  }
+  function hook(box, list, where){
+    box.querySelectorAll(".cell").forEach(c => {
+      const g = list[+c.dataset.i];
+      c.onclick = () => view(list, +c.dataset.i, where);
+      c.querySelector(".pin").onclick = e => { e.stopPropagation(); toggle(g); };
+    });
+  }
+  function draw(id){ const box = $("b-"+id); box.innerHTML = cells(results[id], id); hook(box, results[id], id); height(); }
+  function drawBoard(){
+    const box = $("board");
+    if (!pins.length) box.innerHTML = '<div class="msg">Tap 📌 on any photo to pin it here. Your pins stay put while you use the tool above, and clear when you leave the page.</div>';
+    else { box.innerHTML = cells(pins, "board"); hook(box, pins, "board"); }
+    height();
+  }
+  function toggle(g){
+    if (pinned(g)) pins = pins.filter(p => key(p) !== key(g));
+    else { if (pins.length >= 12) { alertBoard(); return; } pins.push(Object.assign({q:lastQ}, g)); }
+    ROWS.forEach(r => { if (results[r.id].length) draw(r.id); });
+    drawBoard();
+  }
+  function alertBoard(){ const m = document.createElement("div"); m.className = "msg"; m.textContent = "Your board holds 12 photos. Unpin one to add another."; $("board").prepend(m); setTimeout(() => m.remove(), 3500); }
+
+  function view(list, start, where){
+    let i = start;
+    const bg = document.createElement("div"); bg.className = "galbg"; document.body.appendChild(bg);
+    const close = () => { bg.remove(); document.removeEventListener("keydown", k); };
+    const k = e => { if (e.key==="Escape") close(); if (e.key==="ArrowRight") step(1); if (e.key==="ArrowLeft") step(-1); };
+    const step = n => { if (!list.length) return close(); i = (i + n + list.length) % list.length; paint(); };
+    function paint(){
+      const g = list[i]; if (!g) return close();
+      bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photo"><div class="galhd"><div><h4>${where==="board"?"My Reference Board":where==="made"?"Made for This Page":esc((ROWS.find(r=>r.id===where)||{}).label)}</h4><div style="font-size:12px;color:#5b6475">Photo ${i+1} of ${list.length}${g.q?" · “"+esc(g.q)+"”":lastQ?" · “"+esc(lastQ)+"”":""}</div></div><button class="galx" aria-label="Close">✕</button></div>
+        <div class="big"><img src="${g.full.startsWith("data:")?g.full:esc(g.full)}" alt="${esc(g.title)}" referrerpolicy="no-referrer"></div>
+        <div class="cap"><b>${esc(g.title)||"Untitled"}</b><br><small>From ${esc(g.source)}${g.credit?" · By "+esc(g.credit):""}${g.license?" · "+esc(g.license):""}</small></div>
+        <div class="nav"><button data-n="-1">◀ Back</button><button data-n="1">Next ▶</button><button class="pinbig${pinned(g)?" on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button>${g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Visit source ↗</a>`:""}</div></div>`;
+      bg.querySelector(".galx").onclick = close;
+      bg.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step(+b.dataset.n));
+      bg.querySelector(".pinbig").onclick = () => { toggle(g); if (where === "board") { list = pins; if (i >= list.length) i = list.length - 1; } paint(); };
+    }
+    bg.onclick = e => { if (e.target === bg) close(); };
+    document.addEventListener("keydown", k);
+    paint();
+  }
+
+  // ---------- Made for This Page ----------
+  let page = null, topic = "", pstyle = "real", made = null, making = false;
+  try { parent.postMessage({lwNeedPage: true}, "*"); } catch (e) {}
+  $("styles").querySelectorAll("button").forEach(b => b.onclick = () => {
+    pstyle = b.dataset.s; $("styles").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  });
+  function madeMsg(m){ $("madebox").innerHTML = '<div class="wait">'+m+'</div>'; height(); }
+  function makePicture(fresh){
+    if (making) return;
+    if (!page) return madeMsg("A picture for this page isn't available here yet. Try the real photos below.");
+    making = true; $("mkgo").disabled = true;
+    madeMsg('<span class="hg">⏳</span> Reading this page and creating your picture… this takes about 20 to 40 seconds.');
+    fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({title: page.title, url: page.url, text: page.text, topic, style: pstyle, fresh: !!fresh})})
+      .then(r => r.json()).then(d => {
+        making = false; $("mkgo").disabled = false;
+        if (d.error === "slow_down") return madeMsg("You've made a lot of pictures this hour. Please try again a little later.");
+        if (d.error === "not_set_up") return madeMsg("Pictures for this page aren't switched on yet.");
+        if (d.error === "declined") return madeMsg("There isn't a good picture to make for this page. Try the real photos below.");
+        if (!d.src) return madeMsg("The picture couldn't be made this time. Please try again.");
+        made = {thumb: d.src, full: d.src, title: d.caption || "Made for this page", source: "AI illustration", credit: "", license: "", link: "", prompt: d.prompt, q: page.title};
+        showMade();
+        if (!d.saved && d.key) shrinkAndSave(d.src, d.key);
+      }).catch(() => { making = false; $("mkgo").disabled = false; madeMsg("The picture couldn't be made this time. Please try again."); });
+  }
+  function showMade(){
+    const g = made;
+    $("madebox").innerHTML = `<div class="madeimg" id="mimg"><img src="${g.full}" alt="${esc(g.title)}"><span class="badge">🎨 AI illustration</span></div>
+      <div class="madecap">${esc(g.title)}</div>
+      <div class="madebtns"><button id="mpin" class="${pinned(g)?"on":""}">📌 ${pinned(g)?"Pinned":"Pin to my board"}</button><button id="mprm">📝 See the prompt</button><button id="mnew">🔄 Make a new one</button></div>
+      <div class="promptbox" id="mbox"><b>The prompt the AI used:</b><br><span id="mtxt">${esc(g.prompt||"")}</span><div style="margin-top:8px"><button class="btn clr" id="mcopy">Copy prompt</button></div></div>
+      <div class="note">Made by AI from this page's words, so it's an illustration, not a real photo.${pstyle==="diagram"?" Labels are written by AI; give them a quick check.":""}</div>`;
+    $("mimg").onclick = () => view([g], 0, "made");
+    $("mpin").onclick = () => { toggle(g); showMade(); };
+    $("mprm").onclick = () => $("mbox").classList.toggle("on");
+    $("mcopy").onclick = () => { try { navigator.clipboard.writeText(g.prompt || ""); $("mcopy").textContent = "Copied!"; } catch (e) {} };
+    $("mnew").onclick = () => makePicture(true);
+    height();
+  }
+  // shrink a new picture to a small JPEG so it can be saved for the next visitor
+  function shrinkAndSave(src, key){
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const w = Math.min(1280, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(im, 0, 0, w, h);
+        let q = 0.82, out = c.toDataURL("image/jpeg", q);
+        while (out.length > 900000 && q > 0.4) { q -= 0.12; out = c.toDataURL("image/jpeg", q); }
+        fetch("/api/pageimage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({mode:"save", key, src: out})}).catch(() => {});
+      } catch (e) {}
+    };
+    im.src = src;
+  }
+  $("mkgo").onclick = () => makePicture(false);
+
+  function google(){
+    const q = parts().what ? parts().full : lastQ;
+    if (!q) { $("q").focus(); return; }
+    const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
+    window.open("https://www.google.com/search?udm=2&safe=active&q=" + encodeURIComponent(q), "_blank",
+      "popup=yes,noopener,noreferrer,resizable=yes,scrollbars=yes,width="+w+",height="+h+",left="+left+",top=80");
+  }
+
+  $("go").onclick = () => search();
+  $("gg").onclick = google;
+  ["q","fYear","fWho","fMore","fOther"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") search(); }));
+  $("clrb").onclick = () => { pins = []; ROWS.forEach(r => { if (results[r.id].length) draw(r.id); }); drawBoard(); };
+
+  // Later: a tool on the same page can send its topic here, e.g. {lwPhotoTopic:"1957 Lionel train set"}
+  window.addEventListener("message", e => {
+    if (!/^https:\/\/([a-z0-9-]+\.)*(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/.test(e.origin)) return;
+    const d = e.data;
+    if (d && d.lwPageCopy && typeof d.lwPageCopy === "object") {
+      const pc = d.lwPageCopy;
+      page = { title: String(pc.title || "").slice(0, 200), url: String(pc.url || "").slice(0, 300), text: String(pc.text || "").slice(0, 4000) };
+    }
+    if (d && typeof d.lwPhotoTopic === "string" && d.lwPhotoTopic.trim()) { topic = d.lwPhotoTopic.slice(0,80); search(topic); }
+  });
+
+  function height(){ try { parent.postMessage({lwPhotosHeight: document.documentElement.scrollHeight + 10}, "*"); } catch(e){} }
+  window.addEventListener("load", height);
+  new ResizeObserver(height).observe(document.body);
+})();
+</script>
+</body>
+</html>
